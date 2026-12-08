@@ -8,8 +8,9 @@
   <!-- Firebase Compat SDKs for zero-build browser hosting -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <!-- External Configuration File -->
+  <!-- External Configuration & Dish Library Files -->
   <script src="config.js"></script>
+  <script src="dishes.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
     body {
@@ -117,7 +118,7 @@
       <!-- TAB 1: MENU & ORDER -->
       <section id="tab-menu" class="p-4 space-y-4">
         <div class="relative">
-          <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search dish or ingredient (e.g., Thịt kho, gà, tofu)..."
+          <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search 40+ dishes or ingredients (e.g., Thịt kho, gà, tofu)..."
             class="w-full bg-white rounded-2xl pl-10 pr-4 py-2.5 text-sm border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
           <svg class="w-4 h-4 text-[#A8A29E] absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -177,11 +178,26 @@
         <div id="fridge-results" class="space-y-4"></div>
       </section>
 
-      <!-- TAB 4: ADD / EDIT DISH -->
+      <!-- TAB 4: ADD / EDIT DISH & CATALOG -->
       <section id="tab-add" class="hidden p-4 space-y-4">
+        <!-- Quick-Add Built-In Dish Library -->
+        <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-serif-display text-base font-bold text-[#1C1917]">Quick-Add Vietnamese Dishes</h2>
+              <p class="text-[11px] text-[#78716C]">1-tap restore or add dishes from <code class="bg-[#FAF6F0] px-1 rounded">dishes.js</code></p>
+            </div>
+            <button onclick="addAllBuiltInDishes()" class="text-[11px] font-semibold bg-[#FDECE6] text-[#C85A32] px-2.5 py-1.5 rounded-xl">Sync All</button>
+          </div>
+          <input id="catalog-search" type="text" oninput="renderBuiltInCatalog()" placeholder="Search built-in library..."
+            class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+          <div id="builtin-catalog-list" class="max-h-48 overflow-y-auto divide-y divide-[#F5F5F4]"></div>
+        </div>
+
+        <!-- Create / Edit Custom Dish -->
         <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm space-y-3">
           <div class="flex items-center justify-between">
-            <h2 id="form-dish-title" class="font-serif-display text-lg font-bold text-[#1C1917]">Add New Dish</h2>
+            <h2 id="form-dish-title" class="font-serif-display text-lg font-bold text-[#1C1917]">Create Custom Dish</h2>
             <button id="cancel-edit-btn" onclick="resetDishForm()" class="hidden text-xs text-[#78716C] underline">Cancel Edit</button>
           </div>
           <input type="hidden" id="edit-dish-id" />
@@ -227,9 +243,14 @@
               class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]"></textarea>
           </div>
 
-          <button onclick="saveDish()" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white font-semibold py-2.5 rounded-xl shadow-sm transition">
-            Save Dish to Menu
-          </button>
+          <div class="flex gap-2">
+            <button onclick="saveDish()" class="flex-1 bg-[#C85A32] hover:bg-[#B04B27] text-white font-semibold py-2.5 rounded-xl shadow-sm transition">
+              Save Dish to Menu
+            </button>
+            <button id="delete-dish-btn" onclick="deleteCurrentDish()" class="hidden px-4 bg-red-50 text-red-700 border border-red-200 font-semibold py-2.5 rounded-xl text-xs">
+              Delete
+            </button>
+          </div>
         </div>
       </section>
 
@@ -342,6 +363,7 @@
 <script>
   const EXT_CFG = window.KITCHEN_CONFIG || {};
   const FALLBACK_NAMES = EXT_CFG.defaultNames || { A: 'Huy', B: 'Ân' };
+  const BUILTIN_DISHES = Array.isArray(window.KITCHEN_DISHES) ? window.KITCHEN_DISHES : [];
 
   function normalizeNames(rawNames) {
     const n = rawNames || {};
@@ -351,12 +373,31 @@
     };
   }
 
+  // Merge any newly added dishes from dishes.js into existing dish list
+  function mergeBuiltInDishes(existingDishes, removedIds = []) {
+    const list = Array.isArray(existingDishes) && existingDishes.length ? [...existingDishes] : [];
+    const existingIds = new Set(list.map(d => d.id));
+    const removedSet = new Set(removedIds || []);
+    let addedNew = false;
+
+    BUILTIN_DISHES.forEach(bd => {
+      if (!existingIds.has(bd.id) && !removedSet.has(bd.id)) {
+        list.push(bd);
+        addedNew = true;
+      }
+    });
+    return { dishes: list.length ? list : [...BUILTIN_DISHES], addedNew };
+  }
+
   const STANDARD_INGREDIENTS = [
     "Pork belly (Ba rọi)", "Lean pork (Thịt nạc)", "Ground pork (Thịt bằm)", "Pork ribs (Sườn non)",
-    "Chicken breast (Ức gà)", "Chicken thigh (Má đùi gà)", "Chicken eggs (Trứng gà)",
-    "Firm tofu (Đậu hũ trắng)", "Tilapia / Fish (Cá diêu hồng)", "Shrimp (Tôm tươi)",
-    "Bok choy (Cải thìa)", "Mustard greens (Cải bẹ xanh)", "White cabbage (Bắp cải)",
-    "Broccoli (Bông cải xanh)", "Tomatoes (Cà chua)", "Carrot (Cà rốt)",
+    "Pork chops (Sườn cốt lết)", "Beef slices (Thịt bò)", "Chicken breast (Ức gà)",
+    "Chicken thigh (Má đùi gà)", "Chicken wings (Cánh gà)", "Chicken eggs (Trứng gà)",
+    "Quail eggs (Trứng cút)", "Firm tofu (Đậu hũ trắng)", "Tilapia / Fish (Cá diêu hồng)",
+    "Basa fillet (Cá basa)", "Shrimp (Tôm tươi)", "Bok choy (Cải thìa)",
+    "Mustard greens (Cải bẹ xanh)", "Water spinach (Rau muống)", "White cabbage (Bắp cải)",
+    "Broccoli (Bông cải xanh)", "Green beans (Đậu cô ve)", "Chayote (Su su)",
+    "Tomatoes (Cà chua)", "Carrot (Cà rốt)", "Onion (Hành tây)",
     "Pumpkin (Bí đỏ)", "Winter melon (Bí đao)", "Shiitake mushrooms (Nấm đông cô)",
     "Lemongrass (Sả cây)", "Fresh ginger (Gừng)", "Garlic (Tỏi)",
     "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)",
@@ -370,28 +411,8 @@
     "Garlic (Tỏi)", "Purple shallots (Hành tím)"
   ];
 
-  const DEFAULT_DISHES = [
-    { id: "d1", name: "Caramelized Braised Pork & Eggs (Thịt Kho Trứng)", category: "Braised", time: "40 mins", ingredients: ["Pork belly (Ba rọi)", "Chicken eggs (Trứng gà)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)"], steps: "1. Caramelize sugar until amber, sear pork cubes. 2. Add fish sauce, aromatics, water, and peeled boiled eggs. 3. Simmer 30 mins until glossy." },
-    { id: "d2", name: "Ginger-Garlic Braised Lean Pork (Thịt Kho Gừng)", category: "Braised", time: "30 mins", ingredients: ["Lean pork (Thịt nạc)", "Fresh ginger (Gừng)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sear sliced lean pork with caramelized sugar. 2. Add julienned ginger, garlic, and fish sauce. 3. Simmer 20 mins until sauce thickens." },
-    { id: "d3", name: "Braised Tofu with Minced Pork (Đậu Hũ Kho Thịt Bằm)", category: "Braised", time: "20 mins", ingredients: ["Firm tofu (Đậu hũ trắng)", "Ground pork (Thịt bằm)", "Shiitake mushrooms (Nấm đông cô)", "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Scallions (Hành lá)"], steps: "1. Pan-fry cubed tofu until golden. 2. Brown ground pork with shallots and mushrooms. 3. Simmer tofu and pork in soy-oyster sauce for 5 mins." },
-    { id: "d4", name: "Lemongrass & Pepper Seared Chicken (Gà Áp Chảo Sả Tiêu)", category: "High-Protein", time: "20 mins", ingredients: ["Chicken breast (Ức gà)", "Lemongrass (Sả cây)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Marinate sliced chicken breast with minced lemongrass, garlic, oyster sauce, and pepper. 2. Pan-sear 3-4 mins per side." },
-    { id: "d5", name: "Lemongrass Stir-Fried Chicken (Gà Xào Sả Ớt)", category: "Stir-Fry", time: "20 mins", ingredients: ["Chicken thigh (Má đùi gà)", "Lemongrass (Sả cây)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Oyster sauce (Dầu hào)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté minced lemongrass, garlic, and shallots. 2. Stir-fry bite-sized chicken thighs on high heat with fish sauce and oyster sauce." },
-    { id: "d6", name: "Minced Pork Omelet (Trứng Chiên Thịt Bằm)", category: "Quick", time: "12 mins", ingredients: ["Chicken eggs (Trứng gà)", "Ground pork (Thịt bằm)", "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté minced pork and shallots until cooked. 2. Whisk eggs with fish sauce and scallions, pour over pork, and fry until golden on both sides." },
-    { id: "d7", name: "Garlic Stir-Fried Cabbage (Bắp Cải Xào Tỏi)", category: "Quick", time: "10 mins", ingredients: ["White cabbage (Bắp cải)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté crushed garlic until fragrant. 2. Toss shredded cabbage on high heat with oyster sauce and a splash of fish sauce for 3 mins." },
-    { id: "d8", name: "Mustard Greens & Minced Pork Soup (Canh Cải Bẹ Xanh Thịt Bằm)", category: "Soup", time: "15 mins", ingredients: ["Mustard greens (Cải bẹ xanh)", "Ground pork (Thịt bằm)", "Fresh ginger (Gừng)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)"], steps: "1. Boil water with shallots and sliced ginger, drop in seasoned ground pork. 2. Add chopped mustard greens and simmer 2 mins." },
-    { id: "d9", name: "Tomato Stuffed Tofu (Đậu Hũ Nhồi Thịt Sốt Cà)", category: "Braised", time: "25 mins", ingredients: ["Firm tofu (Đậu hũ trắng)", "Ground pork (Thịt bằm)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Stuff fried tofu pockets with seasoned ground pork. 2. Pan-sear stuffed side down, then simmer in crushed tomato sauce for 10 mins." },
-    { id: "d10", name: "Garlic Seared Chicken & Broccoli (Ức Gà Xào Bông Cải Xanh)", category: "High-Protein", time: "20 mins", ingredients: ["Chicken breast (Ức gà)", "Broccoli (Bông cải xanh)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Soy sauce (Nước tương)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sear marinated chicken strips. 2. Steam-sauté broccoli florets with 2 tbsp water, then toss together with oyster sauce." },
-    { id: "d11", name: "Blanched Bok Choy with Oyster Sauce (Cải Thìa Sốt Dầu Hào)", category: "Quick", time: "10 mins", ingredients: ["Bok choy (Cải thìa)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Soy sauce (Nước tương)", "Cooking oil (Dầu ăn)"], steps: "1. Blanch bok choy in boiling water for 90 seconds and drain. 2. Drizzle with sautéed garlic, oyster sauce, and soy sauce." },
-    { id: "d12", name: "Savory Braised Pork Ribs (Sườn Non Kho Tiêu)", category: "Braised", time: "35 mins", ingredients: ["Pork ribs (Sườn non)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Caramelize sugar and sear pork ribs. 2. Add fish sauce, garlic, shallots, and water; simmer 25 mins until tender and sticky." },
-    { id: "d13", name: "Pan-Fried Tilapia in Tomato Sauce (Cá Diêu Hồng Sốt Cà)", category: "Seared/Fried", time: "25 mins", ingredients: ["Tilapia / Fish (Cá diêu hồng)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Pan-fry fish until crispy on both sides. 2. Simmer chopped tomatoes with fish sauce and pour over the fish with scallions." },
-    { id: "d14", name: "Pumpkin & Minced Pork Soup (Canh Bí Đỏ Thịt Bằm)", category: "Soup", time: "20 mins", ingredients: ["Pumpkin (Bí đỏ)", "Ground pork (Thịt bằm)", "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)"], steps: "1. Sauté shallots and ground pork, add water and bring to a boil. 2. Add cubed pumpkin and cook 10 mins until tender." },
-    { id: "d15", name: "Winter Melon & Shrimp Soup (Canh Bí Đao Nấu Tôm)", category: "Soup", time: "15 mins", ingredients: ["Winter melon (Bí đao)", "Shrimp (Tôm tươi)", "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)"], steps: "1. Sauté chopped shrimp with shallots, add water. 2. Add sliced winter melon and simmer 6-8 mins until translucent." },
-    { id: "d16", name: "Caramelized Shrimp & Pork Belly (Tôm Rim Thịt Ba Rọi)", category: "Braised", time: "25 mins", ingredients: ["Shrimp (Tôm tươi)", "Pork belly (Ba rọi)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)"], steps: "1. Render pork belly fat, add sugar to caramelize. 2. Toss in shrimp, garlic, and fish sauce; cook on medium-high until glazed." },
-    { id: "d17", name: "Stir-Fried Pork with Broccoli & Carrots (Thịt Xào Bông Cải Cà Rốt)", category: "Stir-Fry", time: "18 mins", ingredients: ["Lean pork (Thịt nạc)", "Broccoli (Bông cải xanh)", "Carrot (Cà rốt)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Cooking oil (Dầu ăn)"], steps: "1. Sear thinly sliced lean pork with garlic. 2. Add blanched broccoli and carrots, toss with oyster sauce and black pepper." },
-    { id: "d18", name: "Soy-Glazed Chicken Thighs (Gà Kho Nước Tương)", category: "Braised", time: "25 mins", ingredients: ["Chicken thigh (Má đùi gà)", "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sear chicken thighs skin-side down until golden. 2. Add soy sauce, oyster sauce, garlic, and water; simmer 15 mins." },
-    { id: "d19", name: "Scallion Scrambled Eggs with Tomatoes (Trứng Xào Cà Chua)", category: "Quick", time: "10 mins", ingredients: ["Chicken eggs (Trứng gà)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Soft-scramble beaten eggs and set aside. 2. Cook wedged tomatoes with fish sauce until saucy, fold eggs back in with scallions." },
-    { id: "d20", name: "Shiitake Mushroom & Bok Choy Stir-Fry (Nấm Đông Cô Xào Cải Thìa)", category: "Quick", time: "15 mins", ingredients: ["Shiitake mushrooms (Nấm đông cô)", "Bok choy (Cải thìa)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Soy sauce (Nước tương)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté sliced shiitake mushrooms with garlic. 2. Add bok choy, oyster sauce, and soy sauce; stir-fry 3 mins." }
-  ];
+  const initialRemoved = JSON.parse(localStorage.getItem('ok_removedDishIds')) || [];
+  const initialMerged = mergeBuiltInDishes(JSON.parse(localStorage.getItem('ok_dishes')), initialRemoved);
 
   // App State
   let state = {
@@ -400,7 +421,8 @@
     pin: localStorage.getItem('ok_pin') || EXT_CFG.pin || '2509',
     roomId: localStorage.getItem('ok_roomId') || EXT_CFG.roomId || 'our-kitchen-room',
     firebaseConfig: JSON.parse(localStorage.getItem('ok_firebaseConfig')) || EXT_CFG.firebaseConfig || null,
-    dishes: JSON.parse(localStorage.getItem('ok_dishes')) || DEFAULT_DISHES,
+    dishes: initialMerged.dishes,
+    removedDishIds: initialRemoved,
     orders: JSON.parse(localStorage.getItem('ok_orders')) || [],
     customGroceries: JSON.parse(localStorage.getItem('ok_customGroceries')) || [],
     checkedGroceries: JSON.parse(localStorage.getItem('ok_checkedGroceries')) || {},
@@ -424,6 +446,7 @@
     localStorage.setItem('ok_roomId', state.roomId);
     localStorage.setItem('ok_firebaseConfig', JSON.stringify(state.firebaseConfig));
     localStorage.setItem('ok_dishes', JSON.stringify(state.dishes));
+    localStorage.setItem('ok_removedDishIds', JSON.stringify(state.removedDishIds));
     localStorage.setItem('ok_orders', JSON.stringify(state.orders));
     localStorage.setItem('ok_customGroceries', JSON.stringify(state.customGroceries));
     localStorage.setItem('ok_checkedGroceries', JSON.stringify(state.checkedGroceries));
@@ -438,6 +461,7 @@
         names: state.names,
         pin: state.pin,
         dishes: state.dishes,
+        removedDishIds: state.removedDishIds,
         orders: state.orders,
         customGroceries: state.customGroceries,
         checkedGroceries: state.checkedGroceries,
@@ -470,20 +494,25 @@
 
         if (doc.exists) {
           const data = doc.data();
-          let upgradedNames = false;
+          let needsCloudPush = false;
           if (data.names) {
             const clean = normalizeNames(data.names);
-            if (clean.A !== data.names.A || clean.B !== data.names.B) upgradedNames = true;
+            if (clean.A !== data.names.A || clean.B !== data.names.B) needsCloudPush = true;
             state.names = clean;
           }
           if (data.pin) state.pin = data.pin;
-          if (data.dishes && data.dishes.length) state.dishes = data.dishes;
+          if (data.removedDishIds) state.removedDishIds = data.removedDishIds;
+          if (data.dishes && data.dishes.length) {
+            const merged = mergeBuiltInDishes(data.dishes, state.removedDishIds);
+            state.dishes = merged.dishes;
+            if (merged.addedNew) needsCloudPush = true;
+          }
           if (data.orders) state.orders = data.orders;
           if (data.customGroceries) state.customGroceries = data.customGroceries;
           if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
           saveLocal();
           refreshAllUI();
-          if (upgradedNames) syncToCloud();
+          if (needsCloudPush) syncToCloud();
         } else {
           syncToCloud();
         }
@@ -581,7 +610,7 @@
     });
     if (tab === 'queue') renderQueueAndGroceries();
     if (tab === 'fridge') { renderFridgeChips(); renderFridgeMatches(); }
-    if (tab === 'add') renderFormIngredients();
+    if (tab === 'add') { renderBuiltInCatalog(); renderFormIngredients(); }
   }
 
   // Menu Rendering
@@ -872,7 +901,50 @@
     alert('Added missing items to your Bách Hóa Xanh grocery list!');
   }
 
-  // Add / Edit Dish
+  // Built-In Dish Catalog & Custom Form
+  function renderBuiltInCatalog() {
+    const q = (document.getElementById('catalog-search')?.value || '').toLowerCase();
+    const activeIds = new Set(state.dishes.map(d => d.id));
+    const filtered = BUILTIN_DISHES.filter(d => !q || d.name.toLowerCase().includes(q) || d.category.toLowerCase().includes(q));
+
+    document.getElementById('builtin-catalog-list').innerHTML = filtered.map(d => {
+      const inMenu = activeIds.has(d.id);
+      return `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-[#1C1917] truncate">${d.name}</p>
+            <p class="text-[10px] text-[#78716C]">${d.category} • ${d.time}</p>
+          </div>
+          ${inMenu
+            ? `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg shrink-0">In Menu</span>`
+            : `<button onclick="restoreBuiltInDish('${d.id}')" class="text-[11px] font-semibold bg-[#292524] text-white px-2.5 py-1 rounded-lg shrink-0">+ Add</button>`
+          }
+        </div>
+      `;
+    }).join('') || `<p class="text-xs text-[#A8A29E] py-3 text-center">No matching dishes in library.</p>`;
+  }
+
+  function restoreBuiltInDish(id) {
+    const found = BUILTIN_DISHES.find(d => d.id === id);
+    if (!found) return;
+    state.removedDishIds = state.removedDishIds.filter(x => x !== id);
+    if (!state.dishes.some(d => d.id === id)) {
+      state.dishes.unshift({ ...found });
+    }
+    syncToCloud();
+    refreshAllUI();
+    renderBuiltInCatalog();
+  }
+
+  function addAllBuiltInDishes() {
+    state.removedDishIds = [];
+    const merged = mergeBuiltInDishes(state.dishes, []);
+    state.dishes = merged.dishes;
+    syncToCloud();
+    refreshAllUI();
+    renderBuiltInCatalog();
+  }
+
   function renderFormIngredients() {
     document.getElementById('form-ing-chips').innerHTML = getAllIngredients().map(ing => {
       const sel = state.formSelectedIngs.includes(ing);
@@ -905,6 +977,7 @@
     if (!d) return;
     document.getElementById('form-dish-title').textContent = 'Edit Dish';
     document.getElementById('cancel-edit-btn').classList.remove('hidden');
+    document.getElementById('delete-dish-btn').classList.remove('hidden');
     document.getElementById('edit-dish-id').value = d.id;
     document.getElementById('dish-name-input').value = d.name;
     document.getElementById('dish-cat-input').value = d.category;
@@ -914,9 +987,21 @@
     switchTab('add');
   }
 
+  function deleteCurrentDish() {
+    const editId = document.getElementById('edit-dish-id').value;
+    if (!editId) return;
+    state.dishes = state.dishes.filter(d => d.id !== editId);
+    if (!state.removedDishIds.includes(editId)) state.removedDishIds.push(editId);
+    resetDishForm();
+    syncToCloud();
+    refreshAllUI();
+    switchTab('menu');
+  }
+
   function resetDishForm() {
-    document.getElementById('form-dish-title').textContent = 'Add New Dish';
+    document.getElementById('form-dish-title').textContent = 'Create Custom Dish';
     document.getElementById('cancel-edit-btn').classList.add('hidden');
+    document.getElementById('delete-dish-btn').classList.add('hidden');
     document.getElementById('edit-dish-id').value = '';
     document.getElementById('dish-name-input').value = '';
     document.getElementById('dish-time-input').value = '20 mins';
