@@ -5,10 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Our Kitchen • Huy & Ân</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase Compat SDKs for zero-build browser hosting -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <!-- External Configuration & Dish Library Files -->
   <script src="config.js"></script>
   <script src="dishes.js"></script>
   <style>
@@ -157,8 +155,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </div>
-            <!-- 1-Tap Randomizer Button -->
-            <button onclick="pickRandomDish()" class="shrink-0 bg-[#292524] hover:bg-[#C85A32] text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-sm transition flex items-center gap-1.5" title="Pick a random dish from the active category">
+            <button onclick="pickRandomDish()" class="shrink-0 bg-[#292524] hover:bg-[#C85A32] text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-sm transition flex items-center gap-1.5">
               <span>🎲</span>
               <span>Pick For Us</span>
             </button>
@@ -172,7 +169,7 @@
       <!-- TAB 2: KITCHEN QUEUE, HISTORY & GROCERY LIST -->
       <section id="tab-queue" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Left Column: Active Orders + Past Meals History (7 cols on Desktop) -->
+          <!-- Left Column: Active Orders + Past Meals History -->
           <div class="lg:col-span-7 space-y-6">
             <div class="space-y-3">
               <div class="flex items-center justify-between">
@@ -195,14 +192,20 @@
             </div>
           </div>
 
-          <!-- Right Column: Bách Hóa Xanh Grocery List & Budget Tracker (5 cols on Desktop) -->
+          <!-- Right Column: Bách Hóa Xanh Grocery List & Live Price Checker -->
           <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm lg:sticky lg:top-24 space-y-3.5">
-            <div class="flex items-center justify-between">
+            <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="font-serif-display text-base sm:text-lg font-bold text-[#1C1917]">Bách Hóa Xanh List</h3>
-                <p class="text-[11px] text-[#78716C]">Tap any price to adjust • Auto-summed in VND</p>
+                <p id="bhx-last-checked" class="text-[11px] text-[#78716C]">Daily live check ready</p>
               </div>
-              <button onclick="clearCheckedGroceries()" class="text-xs text-[#C85A32] font-semibold">Clear Checked</button>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-sync-bhx" onclick="syncLiveBhxPrices(true)" class="text-[11px] font-semibold bg-[#292524] hover:bg-[#C85A32] text-white px-2.5 py-1.5 rounded-xl transition flex items-center gap-1">
+                  <span>🔄</span>
+                  <span>Live Check</span>
+                </button>
+                <button onclick="clearCheckedGroceries()" class="text-xs text-[#C85A32] font-semibold px-1.5 py-1">Clear</button>
+              </div>
             </div>
 
             <!-- Budget Progress Bar Card -->
@@ -212,7 +215,7 @@
                   <p class="text-[10px] font-bold uppercase tracking-wider text-[#78716C]">Estimated Basket Total</p>
                   <div class="flex items-baseline gap-2">
                     <span id="grocery-total-vnd" class="text-lg font-bold text-[#1C1917]">0đ</span>
-                    <span id="grocery-remaining-vnd" class="text-[11px] text-[#78716C]">(0đ left to buy)</span>
+                    <span id="grocery-remaining-vnd" class="text-[11px] text-[#78716C]">(0đ unchecked)</span>
                   </div>
                 </div>
                 <div class="flex items-center gap-1">
@@ -221,7 +224,6 @@
                 </div>
               </div>
 
-              <!-- Progress Bar -->
               <div class="w-full h-2.5 bg-[#E7E5E4] rounded-full overflow-hidden">
                 <div id="budget-progress-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
               </div>
@@ -232,7 +234,7 @@
               </div>
             </div>
 
-            <!-- Add Custom Grocery Item with Optional Price -->
+            <!-- Add Custom Grocery Item -->
             <div class="flex gap-1.5">
               <input id="custom-grocery-input" type="text" onkeydown="if(event.key==='Enter') addCustomGrocery()" placeholder="Item (e.g., Ức gà 500g)..."
                 class="flex-1 min-w-0 bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
@@ -411,7 +413,7 @@
       </div>
 
       <div class="flex gap-2">
-        <button type="button" onclick="pickRandomDish()" class="px-3.5 bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#1C1917] border border-[#E7E5E4] font-semibold py-3 rounded-xl text-xs shrink-0" title="Roll another random dish">
+        <button type="button" onclick="pickRandomDish()" class="px-3.5 bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#1C1917] border border-[#E7E5E4] font-semibold py-3 rounded-xl text-xs shrink-0">
           🎲 Reroll
         </button>
         <button onclick="confirmOrder()" class="flex-1 bg-[#C85A32] hover:bg-[#B04B27] text-white font-semibold py-3 rounded-xl shadow transition">
@@ -457,7 +459,7 @@
 
       <div class="bg-[#FAF6F0] p-3 rounded-2xl border border-[#E7E5E4] space-y-2">
         <p class="text-[11px] font-bold text-[#1C1917]">Data Protection & Backup</p>
-        <p class="text-[11px] text-[#78716C]">Your dishes, prices, orders, history, and groceries stay safely in Firebase & browser storage whenever you update GitHub files.</p>
+        <p class="text-[11px] text-[#78716C]">Your dishes, live prices, orders, history, and groceries stay safely in Firebase & browser storage whenever you update GitHub files.</p>
         <div class="flex gap-2">
           <button type="button" onclick="exportKitchenBackup()" class="flex-1 bg-white border border-[#E7E5E4] hover:border-[#292524] text-[#1C1917] text-xs font-semibold py-2 rounded-xl">
             ⬇ Export Backup JSON
@@ -485,42 +487,42 @@
   const EXT_CFG = window.KITCHEN_CONFIG || {};
   const FALLBACK_NAMES = EXT_CFG.defaultNames || { A: 'Huy', B: 'Ân' };
   const BUILTIN_DISHES = Array.isArray(window.KITCHEN_DISHES) ? window.KITCHEN_DISHES : [];
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-  // Verified Bách Hóa Xanh retail pack prices (VND) for fresh groceries; pantry sauces default to 0đ unless customized
   const BHX_DEFAULT_PRICES = {
-    "Pork belly (Ba rọi)": 45000,         // Ba rọi heo C.P. 300g (~42.9k - 45.3k)
-    "Lean pork (Thịt nạc)": 38000,         // Thịt nạc heo C.P. 300g (~35.7k - 37.8k)
-    "Ground pork (Thịt bằm)": 25500,       // Thịt heo xay C.P. 200g (~22.5k - 25.5k)
-    "Pork ribs (Sườn non)": 68000,         // Sườn non heo C.P. 400g (~68.4k)
-    "Pork chops (Sườn cốt lết)": 42000,    // Cốt lết heo 400g
-    "Beef slices (Thịt bò)": 65000,        // Thịt bò 250g
-    "Chicken breast (Ức gà)": 45000,       // Ức gà phi lê ~500g
-    "Chicken thigh (Má đùi gà)": 37000,    // Má đùi gà 400g (~33.1k - 37.2k)
-    "Chicken wings (Cánh gà)": 39000,      // Cánh gà 400g
-    "Chicken eggs (Trứng gà)": 28000,      // Hộp 10 trứng gà (~26k - 28k)
-    "Quail eggs (Trứng cút)": 18000,       // Trứng cút 20-30 quả
-    "Firm tofu (Đậu hũ trắng)": 15000,     // Đậu hũ trắng / chiên hộp 300g
-    "Tilapia / Fish (Cá diêu hồng)": 45000, // Cá diêu hồng làm sạch 500g (~40k - 50k)
-    "Basa fillet (Cá basa)": 42000,        // Cá basa cắt khúc 500g (~42k - 52.5k)
-    "Shrimp (Tôm tươi)": 40000,            // Tôm thẻ C.P. 200g (~37.8k - 44k)
-    "Bok choy (Cải thìa)": 10000,          // Cải thìa 300g (~5k - 10.5k)
-    "Mustard greens (Cải bẹ xanh)": 10000, // Cải bẹ xanh 400g (~5k - 10.6k)
-    "Water spinach (Rau muống)": 10000,    // Rau muống 400g
-    "White cabbage (Bắp cải)": 11000,      // Bắp cải trắng 500g (~11.15k)
-    "Broccoli (Bông cải xanh)": 25000,     // Bông cải xanh 500g (~25.2k)
-    "Green beans (Đậu cô ve)": 12000,      // Đậu cô ve 300g
-    "Chayote (Su su)": 10000,              // Su su 500g
-    "Tomatoes (Cà chua)": 12000,           // Cà chua 300g
-    "Carrot (Cà rốt)": 8500,               // Cà rốt 250g (~8.45k)
-    "Onion (Hành tây)": 10000,             // Hành tây 300g
-    "Pumpkin (Bí đỏ)": 9500,               // Bí đỏ hồ lô 500g (~6k - 9.65k)
-    "Winter melon (Bí đao)": 9000,         // Bí đao 500g
-    "Shiitake mushrooms (Nấm đông cô)": 22000, // Nấm đông cô tươi / gói nhỏ
-    "Lemongrass (Sả cây)": 6500,           // Sả cây gói (~6.4k)
-    "Fresh ginger (Gừng)": 7000,           // Gừng tươi 100g
-    "Garlic (Tỏi)": 8000,                  // Tỏi túi nhỏ
-    "Purple shallots (Hành tím)": 10000,   // Hành tím túi nhỏ
-    "Scallions (Hành lá)": 8000,           // Hành lá 100g (~5k - 8.4k)
+    "Pork belly (Ba rọi)": 45000,
+    "Lean pork (Thịt nạc)": 38000,
+    "Ground pork (Thịt bằm)": 25500,
+    "Pork ribs (Sườn non)": 68000,
+    "Pork chops (Sườn cốt lết)": 42000,
+    "Beef slices (Thịt bò)": 65000,
+    "Chicken breast (Ức gà)": 55800,
+    "Chicken thigh (Má đùi gà)": 37000,
+    "Chicken wings (Cánh gà)": 39000,
+    "Chicken eggs (Trứng gà)": 28000,
+    "Quail eggs (Trứng cút)": 18000,
+    "Firm tofu (Đậu hũ trắng)": 15000,
+    "Tilapia / Fish (Cá diêu hồng)": 45000,
+    "Basa fillet (Cá basa)": 42000,
+    "Shrimp (Tôm tươi)": 40000,
+    "Bok choy (Cải thìa)": 10500,
+    "Mustard greens (Cải bẹ xanh)": 10500,
+    "Water spinach (Rau muống)": 10000,
+    "White cabbage (Bắp cải)": 11000,
+    "Broccoli (Bông cải xanh)": 25200,
+    "Green beans (Đậu cô ve)": 12000,
+    "Chayote (Su su)": 10000,
+    "Tomatoes (Cà chua)": 12000,
+    "Carrot (Cà rốt)": 8500,
+    "Onion (Hành tây)": 10000,
+    "Pumpkin (Bí đỏ)": 9500,
+    "Winter melon (Bí đao)": 9000,
+    "Shiitake mushrooms (Nấm đông cô)": 22000,
+    "Lemongrass (Sả cây)": 6400,
+    "Fresh ginger (Gừng)": 7000,
+    "Garlic (Tỏi)": 8000,
+    "Purple shallots (Hành tím)": 10000,
+    "Scallions (Hành lá)": 8000,
     "Fish sauce (Nước mắm)": 0,
     "Soy sauce (Nước tương)": 0,
     "Oyster sauce (Dầu hào)": 0,
@@ -532,6 +534,12 @@
   function formatVND(num) {
     const val = Math.round(Number(num) || 0);
     return val.toLocaleString('vi-VN') + 'đ';
+  }
+
+  function getBhxSearchUrl(itemName) {
+    const match = itemName.match(/\(([^)]+)\)/);
+    const query = (match ? match[1] : itemName).trim();
+    return `https://www.bachhoaxanh.com/tim-kiem?key=${encodeURIComponent(query)}`;
   }
 
   function normalizeNames(rawNames) {
@@ -599,6 +607,7 @@
     customGroceries: JSON.parse(localStorage.getItem('ok_customGroceries')) || [],
     checkedGroceries: JSON.parse(localStorage.getItem('ok_checkedGroceries')) || {},
     itemPrices: JSON.parse(localStorage.getItem('ok_itemPrices')) || {},
+    lastPriceSync: Number(localStorage.getItem('ok_lastPriceSync')) || 0,
     budgetLimit: Number(localStorage.getItem('ok_budgetLimit')) || 300000,
     selectedFridge: JSON.parse(localStorage.getItem('ok_selectedFridge')) || [],
     activeTab: 'menu',
@@ -653,6 +662,7 @@
     localStorage.setItem('ok_customGroceries', JSON.stringify(state.customGroceries));
     localStorage.setItem('ok_checkedGroceries', JSON.stringify(state.checkedGroceries));
     localStorage.setItem('ok_itemPrices', JSON.stringify(state.itemPrices));
+    localStorage.setItem('ok_lastPriceSync', String(state.lastPriceSync));
     localStorage.setItem('ok_budgetLimit', String(state.budgetLimit));
     localStorage.setItem('ok_selectedFridge', JSON.stringify(state.selectedFridge));
   }
@@ -671,11 +681,62 @@
         customGroceries: state.customGroceries,
         checkedGroceries: state.checkedGroceries,
         itemPrices: state.itemPrices,
+        lastPriceSync: state.lastPriceSync,
         budgetLimit: state.budgetLimit,
         updatedAt: Date.now()
       }, { merge: true });
     } catch (e) {
       console.error('Firestore write error:', e);
+    }
+  }
+
+  // Daily Live Bách Hóa Xanh Price Sync
+  async function syncLiveBhxPrices(force = false) {
+    const now = Date.now();
+    if (!force && state.lastPriceSync && (now - state.lastPriceSync < ONE_DAY_MS)) {
+      return;
+    }
+
+    const btn = document.getElementById('btn-sync-bhx');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<span>⏳</span><span>Checking...</span>`;
+    }
+
+    try {
+      const activeOrders = state.orders.filter(o => o.status !== 'Done');
+      const neededSet = new Set(state.customGroceries);
+      activeOrders.forEach(o => (o.ingredients || []).forEach(i => neededSet.add(i)));
+      const itemsParam = Array.from(neededSet).join('|');
+
+      const url = `/api/bhx-prices?force=${force ? '1' : '0'}${itemsParam ? `&items=${encodeURIComponent(itemsParam)}` : ''}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('API unavailable');
+      const data = await res.json();
+
+      if (data && data.prices) {
+        let updatedCount = 0;
+        Object.entries(data.prices).forEach(([item, price]) => {
+          if (price > 0) {
+            state.itemPrices[item] = price;
+            updatedCount++;
+          }
+        });
+        state.lastPriceSync = data.lastChecked || Date.now();
+        syncToCloud();
+        refreshAllUI();
+        if (force) {
+          showToast(updatedCount > 0 ? `Updated ${updatedCount} live Bách Hóa Xanh prices!` : 'Checked Bách Hóa Xanh (using baseline prices)');
+        }
+      }
+    } catch (err) {
+      console.warn('Live BHX check skipped:', err.message);
+      if (force) showToast('Could not reach live BHX server right now');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span>🔄</span><span>Live Check</span>`;
+      }
     }
   }
 
@@ -719,6 +780,7 @@
           if (data.customGroceries) state.customGroceries = data.customGroceries;
           if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
           if (data.itemPrices) state.itemPrices = data.itemPrices;
+          if (data.lastPriceSync) state.lastPriceSync = Number(data.lastPriceSync) || 0;
           if (data.budgetLimit) state.budgetLimit = Number(data.budgetLimit) || 300000;
           saveLocal();
           refreshAllUI();
@@ -777,6 +839,7 @@
         document.getElementById('lock-screen').classList.add('hidden');
         document.getElementById('main-app').classList.remove('hidden');
         refreshAllUI();
+        syncLiveBhxPrices(false); // Runs automatic daily live check on unlock
       } else {
         document.getElementById('pin-error').textContent = 'Incorrect PIN — try again';
         setTimeout(() => { state.pinBuffer = ''; updatePinDots(); }, 400);
@@ -1001,6 +1064,16 @@
       }
     });
 
+    const lastCheckedEl = document.getElementById('bhx-last-checked');
+    if (lastCheckedEl) {
+      if (state.lastPriceSync) {
+        const dt = new Date(state.lastPriceSync);
+        lastCheckedEl.textContent = `Last BHX check: ${formatRelativeDate(state.lastPriceSync)} at ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } else {
+        lastCheckedEl.textContent = 'Using Bách Hóa Xanh baseline prices';
+      }
+    }
+
     document.getElementById('orders-list').innerHTML = state.orders.map(o => `
       <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm flex flex-col justify-between gap-2.5">
         <div class="flex justify-between items-start gap-2">
@@ -1059,6 +1132,7 @@
       totalBasketVND += unitPrice;
       if (!checked) remainingToBuyVND += unitPrice;
       const escapedName = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const bhxUrl = getBhxSearchUrl(name);
 
       return `
         <div class="flex items-center justify-between py-2.5 gap-2">
@@ -1071,9 +1145,12 @@
             ${count > 1 ? `<span class="text-[10px] bg-[#FAF6F0] text-[#78716C] px-1.5 py-0.5 rounded-md">x${count}</span>` : ''}
             <button type="button" onclick="editGroceryPrice('${escapedName}')" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border transition ${
               unitPrice > 0 ? 'bg-[#FAF6F0] text-[#292524] border-[#E7E5E4] hover:border-[#C85A32]' : 'bg-white text-[#A8A29E] border-dashed border-[#D6D3D1]'
-            }" title="Tap to edit estimated VND price">
+            }" title="Tap to edit VND price">
               ${unitPrice > 0 ? `~${formatVND(unitPrice)}` : '+ price'}
             </button>
+            <a href="${bhxUrl}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded-lg" title="Verify live on Bách Hóa Xanh">
+              BHX ↗
+            </a>
           </div>
         </div>
       `;
@@ -1104,7 +1181,6 @@
       statusText.textContent = `${formatVND(budget - totalBasketVND)} remaining under target`;
     }
 
-    // Highlight active 250k / 300k preset button
     [250000, 300000].forEach(val => {
       const btn = document.getElementById(`btn-budget-${val / 1000}`);
       if (!btn) return;
@@ -1463,6 +1539,7 @@
       customGroceries: state.customGroceries,
       checkedGroceries: state.checkedGroceries,
       itemPrices: state.itemPrices,
+      lastPriceSync: state.lastPriceSync,
       budgetLimit: state.budgetLimit
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -1490,6 +1567,7 @@
         if (Array.isArray(data.customGroceries)) state.customGroceries = data.customGroceries;
         if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
         if (data.itemPrices) state.itemPrices = data.itemPrices;
+        if (data.lastPriceSync) state.lastPriceSync = Number(data.lastPriceSync) || 0;
         if (data.budgetLimit) state.budgetLimit = Number(data.budgetLimit) || 300000;
         syncToCloud();
         refreshAllUI();
