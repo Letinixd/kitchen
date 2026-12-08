@@ -225,7 +225,6 @@
                   </div>
                 </div>
 
-                <!-- Free Budget Controls (-25k / Direct Input / +25k) -->
                 <div class="flex flex-col items-end">
                   <span class="text-[9px] font-bold uppercase tracking-wider text-[#78716C] mb-1">Your Budget (VND)</span>
                   <div class="flex items-center gap-1">
@@ -336,9 +335,15 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-[#57534E] mb-1">Short Cooking Steps / Notes</label>
-              <textarea id="dish-steps-input" rows="3" placeholder="1. Marinate meat... 2. Sear until golden..."
+              <label class="block text-xs font-semibold text-[#57534E] mb-1">Structured Cooking Steps (1. Prep → 2. Cook → 3. Taste)</label>
+              <textarea id="dish-steps-input" rows="4" placeholder="1. Prep & Marinade (10 mins): ...&#10;2. Heat & Cook (15 mins): ...&#10;3. Taste Check & Finish (2 mins): ..."
                 class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#57534E] mb-1">Our Kitchen Notes (Persistent Seasoning Tweaks)</label>
+              <input id="dish-kitchen-note-input" type="text" placeholder="e.g., Boil eggs 7 mins for jammy yolk, use 1.5 tbsp nước mắm..."
+                class="w-full bg-[#FEF3C7]/40 rounded-xl px-3 py-2 text-xs border border-amber-200 focus:outline-none focus:border-[#C85A32]" />
             </div>
 
             <div class="flex gap-2">
@@ -390,6 +395,72 @@
     </nav>
   </div>
 
+  <!-- INTERACTIVE COOK MODE DRAWER / MODAL -->
+  <div id="cook-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#FAF6F0] w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] flex flex-col">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-3 border-b border-[#E7E5E4] pb-3 shrink-0">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#C85A32] text-white">Cook Mode</span>
+            <span id="cmodal-time" class="text-xs font-semibold text-[#78716C]">⏱ 25 mins</span>
+            <span id="cmodal-portions" class="text-xs font-semibold text-[#78716C]">• 2 Portions</span>
+          </div>
+          <h3 id="cmodal-dish-name" class="font-serif-display text-xl sm:text-2xl font-bold text-[#1C1917] mt-1">Dish Name</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Screen Stay-Awake Toggle -->
+          <button type="button" id="btn-wake-lock" onclick="toggleWakeLock()" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#292524] transition flex items-center gap-1" title="Keep screen awake while cooking">
+            <span>☀️</span>
+            <span id="wake-lock-label">Screen On: Off</span>
+          </button>
+          <button onclick="closeCookModal()" class="w-8 h-8 rounded-full bg-white border border-[#E7E5E4] text-[#57534E] font-bold text-lg flex items-center justify-center">&times;</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto space-y-4 pr-1 flex-1">
+        <!-- Ingredients & Exact Pack Sizes -->
+        <div class="bg-white rounded-2xl p-3.5 border border-[#E7E5E4]">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-[#78716C] mb-2">Ingredients & Reference Pack Sizes</p>
+          <div id="cmodal-ingredients" class="flex flex-wrap gap-1.5"></div>
+          <p id="cmodal-order-note" class="hidden mt-2.5 text-xs bg-[#FDECE6] text-[#C85A32] font-medium px-3 py-1.5 rounded-xl"></p>
+        </div>
+
+        <!-- Tap-to-Check Cooking Steps -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#1C1917]">Step-by-Step Instructions (Tap to Check Off)</p>
+            <button type="button" onclick="resetCookChecklist()" class="text-[11px] text-[#78716C] underline">Reset checks</button>
+          </div>
+          <div id="cmodal-steps-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Persistent "Our Kitchen Notes" Box -->
+        <div class="bg-[#FEF3C7]/45 rounded-2xl p-4 border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="cmodal-kitchen-note" class="text-xs font-bold text-[#92400E] flex items-center gap-1.5">
+              <span>📝 Our Kitchen Notes (Saved Permanently for Next Time)</span>
+            </label>
+            <span id="cmodal-note-status" class="text-[10px] font-semibold text-amber-800">Synced</span>
+          </div>
+          <textarea id="cmodal-kitchen-note" rows="2" oninput="handleCookModalNoteInput(this.value)" placeholder="Add your personal tweaks (e.g., reduce sugar by half, boil eggs 7 mins for jammy yolk, induction level 5)..."
+            class="w-full bg-white rounded-xl p-2.5 text-xs sm:text-sm text-[#1C1917] border border-amber-200 focus:outline-none focus:border-[#C85A32]"></textarea>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="flex gap-2.5 pt-2 border-t border-[#E7E5E4] shrink-0">
+        <button type="button" id="cmodal-btn-cooking" onclick="markCookModalStatus('Cooking')" class="flex-1 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">
+          🔥 Start Cooking
+        </button>
+        <button type="button" id="cmodal-btn-done" onclick="markCookModalStatus('Done')" class="flex-1 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition">
+          ✅ Mark Done & Save History
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- EDIT GROCERY ITEM PRICE & GRAM MODAL -->
   <div id="price-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
@@ -414,7 +485,6 @@
         </div>
       </div>
 
-      <!-- Quick Weight Presets -->
       <div>
         <p class="text-[10px] font-semibold text-[#78716C] mb-1.5">Quick Pack Sizes:</p>
         <div class="flex flex-wrap gap-1.5">
@@ -470,8 +540,8 @@
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-[#57534E] mb-1">Chef Notes (Optional)</label>
-        <input id="order-note-input" type="text" placeholder="e.g., No honey, extra garlic, pack for work..."
+        <label class="block text-xs font-semibold text-[#57534E] mb-1">One-Time Order Notes (Optional)</label>
+        <input id="order-note-input" type="text" placeholder="e.g., Extra garlic today, pack for work..."
           class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
       </div>
 
@@ -567,7 +637,7 @@
 
       <div class="bg-[#FAF6F0] p-3 rounded-2xl border border-[#E7E5E4] space-y-2">
         <p class="text-[11px] font-bold text-[#1C1917]">Data Protection & Backup</p>
-        <p class="text-[11px] text-[#78716C]">Your dishes, live prices, gram weights, pack counts, orders, and history stay safely in Firebase & browser storage whenever you update GitHub files.</p>
+        <p class="text-[11px] text-[#78716C]">Your dishes, kitchen notes, live prices, gram weights, pack counts, orders, and history stay safely in Firebase & browser storage whenever you update GitHub files.</p>
         <div class="flex gap-2">
           <button type="button" onclick="exportKitchenBackup()" class="flex-1 bg-white border border-[#E7E5E4] hover:border-[#292524] text-[#1C1917] text-xs font-semibold py-2 rounded-xl">
             ⬇ Export Backup JSON
@@ -597,7 +667,6 @@
   const BUILTIN_DISHES = Array.isArray(window.KITCHEN_DISHES) ? window.KITCHEN_DISHES : [];
   const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-  // Standard Bách Hóa Xanh retail pack prices & weights
   const BHX_DEFAULT_ITEMS = {
     "Pork belly (Ba rọi)": { price: 45000, unit: "300g" },
     "Lean pork (Thịt nạc)": { price: 38000, unit: "300g" },
@@ -668,6 +737,14 @@
     return `https://www.bachhoaxanh.com/tim-kiem?key=${encodeURIComponent(query)}`;
   }
 
+  function normalizeStepsArray(steps) {
+    if (Array.isArray(steps)) return steps.filter(Boolean);
+    if (typeof steps === 'string' && steps.trim()) {
+      return steps.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    }
+    return [];
+  }
+
   function normalizeNames(rawNames) {
     const n = rawNames || {};
     return {
@@ -728,6 +805,7 @@
     firebaseConfig: JSON.parse(localStorage.getItem('ok_firebaseConfig')) || EXT_CFG.firebaseConfig || null,
     dishes: initialMerged.dishes,
     removedDishIds: initialRemoved,
+    dishNotes: JSON.parse(localStorage.getItem('ok_dishNotes')) || {},
     orders: JSON.parse(localStorage.getItem('ok_orders')) || [],
     orderHistory: JSON.parse(localStorage.getItem('ok_orderHistory')) || [],
     customGroceries: JSON.parse(localStorage.getItem('ok_customGroceries')) || [],
@@ -744,6 +822,8 @@
     modalDishId: null,
     modalSlot: 'Lunch',
     modalPortions: 2,
+    cookModalOrderId: null,
+    cookCheckedSteps: {},
     editingItemName: null,
     comboBudget: 110000,
     comboSelection: { main: null, soup: null, veggie: null },
@@ -753,7 +833,9 @@
   let db = null;
   let unsubscribeRoom = null;
   let syncTimer = null;
+  let noteSyncTimer = null;
   let toastTimer = null;
+  let wakeLockSentinel = null;
 
   function getItemPrice(name) {
     if (state.itemPrices && state.itemPrices[name] !== undefined) {
@@ -804,6 +886,7 @@
     localStorage.setItem('ok_firebaseConfig', JSON.stringify(state.firebaseConfig));
     localStorage.setItem('ok_dishes', JSON.stringify(state.dishes));
     localStorage.setItem('ok_removedDishIds', JSON.stringify(state.removedDishIds));
+    localStorage.setItem('ok_dishNotes', JSON.stringify(state.dishNotes));
     localStorage.setItem('ok_orders', JSON.stringify(state.orders));
     localStorage.setItem('ok_orderHistory', JSON.stringify(state.orderHistory));
     localStorage.setItem('ok_customGroceries', JSON.stringify(state.customGroceries));
@@ -825,6 +908,7 @@
         pin: state.pin,
         dishes: state.dishes,
         removedDishIds: state.removedDishIds,
+        dishNotes: state.dishNotes,
         orders: state.orders,
         orderHistory: state.orderHistory,
         customGroceries: state.customGroceries,
@@ -929,6 +1013,7 @@
           }
           if (data.pin) state.pin = data.pin;
           if (data.removedDishIds) state.removedDishIds = data.removedDishIds;
+          if (data.dishNotes) state.dishNotes = data.dishNotes;
           if (data.dishes && data.dishes.length) {
             const merged = mergeBuiltInDishes(data.dishes, state.removedDishIds);
             state.dishes = merged.dishes;
@@ -1021,6 +1106,7 @@
 
   function lockApp() {
     closeSettings();
+    closeCookModal();
     state.pinBuffer = '';
     updatePinDots();
     document.getElementById('main-app').classList.add('hidden');
@@ -1100,6 +1186,8 @@
 
     document.getElementById('menu-list').innerHTML = filtered.map(d => {
       const est = estimateDishPrice(d);
+      const stepsArr = normalizeStepsArray(d.steps);
+      const savedNote = (state.dishNotes && state.dishNotes[d.id]) || '';
       return `
         <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm flex flex-col justify-between hover:shadow-md transition">
           <div>
@@ -1117,7 +1205,12 @@
             <div class="flex flex-wrap gap-1 my-3">
               ${d.ingredients.map(i => `<span class="text-[11px] bg-[#FAF6F0] text-[#57534E] px-2 py-0.5 rounded-md border border-[#F5F5F4]">${i}</span>`).join('')}
             </div>
-            ${d.steps ? `<p class="text-xs text-[#78716C] mb-4 leading-relaxed">${d.steps}</p>` : ''}
+            ${savedNote ? `<div class="mb-2.5 text-[11px] bg-[#FEF3C7]/60 text-[#92400E] px-2.5 py-1.5 rounded-xl border border-amber-200">📝 <strong>Our Note:</strong> ${savedNote}</div>` : ''}
+            ${stepsArr.length ? `
+              <div class="space-y-1.5 mb-4 text-xs text-[#57534E] leading-relaxed bg-[#FAF6F0]/70 p-3 rounded-xl border border-[#F5F5F4]">
+                ${stepsArr.map(st => `<p>${st}</p>`).join('')}
+              </div>
+            ` : ''}
           </div>
           <button onclick="openOrderModal('${d.id}')" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white text-xs font-semibold py-2.5 rounded-xl transition mt-auto">
             Order This Dish
@@ -1125,6 +1218,154 @@
         </div>
       `;
     }).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] py-12">No dishes match your filter.</p>`;
+  }
+
+  // INTERACTIVE COOK MODE DRAWER & WAKE LOCK
+  async function toggleWakeLock() {
+    const btn = document.getElementById('btn-wake-lock');
+    const lbl = document.getElementById('wake-lock-label');
+    if (wakeLockSentinel) {
+      try { await wakeLockSentinel.release(); } catch (e) {}
+      wakeLockSentinel = null;
+      btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#292524] transition flex items-center gap-1';
+      lbl.textContent = 'Screen On: Off';
+      return;
+    }
+    if (!('wakeLock' in navigator)) {
+      showToast('Screen stay-awake is not supported on this browser');
+      return;
+    }
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-400 bg-amber-100 text-amber-900 transition flex items-center gap-1';
+      lbl.textContent = 'Screen On: Active';
+      wakeLockSentinel.addEventListener('release', () => {
+        wakeLockSentinel = null;
+        if (lbl) lbl.textContent = 'Screen On: Off';
+        if (btn) btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#292524] transition flex items-center gap-1';
+      });
+    } catch (err) {
+      showToast('Could not lock screen awake');
+    }
+  }
+
+  function openCookMode(orderId) {
+    const ord = state.orders.find(o => o.id === orderId);
+    if (!ord) return;
+    state.cookModalOrderId = orderId;
+    if (!state.cookCheckedSteps[orderId]) state.cookCheckedSteps[orderId] = {};
+
+    const dish = state.dishes.find(d => d.id === ord.dishId) || ord;
+    document.getElementById('cmodal-dish-name').textContent = dish.name || ord.dishName;
+    document.getElementById('cmodal-time').textContent = `⏱ ${dish.time || '20 mins'}`;
+    document.getElementById('cmodal-portions').textContent = `• ${ord.portions}x (${ord.slot})`;
+
+    const orderNoteEl = document.getElementById('cmodal-order-note');
+    if (ord.note) {
+      orderNoteEl.textContent = `Order Note from ${ord.orderedBy}: "${ord.note}"`;
+      orderNoteEl.classList.remove('hidden');
+    } else {
+      orderNoteEl.classList.add('hidden');
+    }
+
+    const ings = dish.ingredients || ord.ingredients || [];
+    document.getElementById('cmodal-ingredients').innerHTML = ings.map(ing => {
+      const unit = getItemUnit(ing);
+      return `<span class="text-xs bg-[#FAF6F0] text-[#1C1917] font-medium px-2.5 py-1 rounded-lg border border-[#E7E5E4]">${ing}${unit ? ` <strong class="text-[#C85A32]">(${unit})</strong>` : ''}</span>`;
+    }).join('');
+
+    const dishIdKey = dish.id || ord.dishId;
+    document.getElementById('cmodal-kitchen-note').value = (state.dishNotes && state.dishNotes[dishIdKey]) || '';
+    document.getElementById('cmodal-note-status').textContent = 'Synced';
+
+    renderCookModalSteps(dish);
+    document.getElementById('cook-modal').classList.remove('hidden');
+  }
+
+  function renderCookModalSteps(dishObj) {
+    const ord = state.orders.find(o => o.id === state.cookModalOrderId);
+    const dish = dishObj || (ord ? (state.dishes.find(d => d.id === ord.dishId) || ord) : null);
+    if (!dish) return;
+
+    const stepsArr = normalizeStepsArray(dish.steps);
+    const checkedMap = state.cookCheckedSteps[state.cookModalOrderId] || {};
+
+    document.getElementById('cmodal-steps-list').innerHTML = stepsArr.map((stepText, idx) => {
+      const done = !!checkedMap[idx];
+      return `
+        <div onclick="toggleCookStep(${idx})" class="cursor-pointer rounded-2xl p-4 border-2 transition flex items-start gap-3 ${
+          done ? 'bg-emerald-50/70 border-emerald-200 opacity-75' : 'bg-white border-[#E7E5E4] hover:border-[#C85A32] shadow-sm'
+        }">
+          <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold ${
+            done ? 'bg-emerald-600 text-white' : 'bg-[#FDECE6] text-[#C85A32]'
+          }">
+            ${done ? '✓' : idx + 1}
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed ${done ? 'line-through text-[#78716C]' : 'text-[#1C1917] font-medium'}">
+            ${stepText}
+          </p>
+        </div>
+      `;
+    }).join('') || `<p class="text-xs text-[#78716C] bg-white p-4 rounded-2xl border border-[#E7E5E4]">No detailed steps saved for this dish yet. Tap Edit on the Menu to add steps.</p>`;
+  }
+
+  function toggleCookStep(idx) {
+    const oid = state.cookModalOrderId;
+    if (!oid) return;
+    if (!state.cookCheckedSteps[oid]) state.cookCheckedSteps[oid] = {};
+    state.cookCheckedSteps[oid][idx] = !state.cookCheckedSteps[oid][idx];
+    renderCookModalSteps();
+  }
+
+  function resetCookChecklist() {
+    const oid = state.cookModalOrderId;
+    if (!oid) return;
+    state.cookCheckedSteps[oid] = {};
+    renderCookModalSteps();
+  }
+
+  function handleCookModalNoteInput(val) {
+    const ord = state.orders.find(o => o.id === state.cookModalOrderId);
+    if (!ord || !ord.dishId) return;
+    const trimmed = val.trim();
+    if (trimmed) {
+      state.dishNotes[ord.dishId] = trimmed;
+    } else {
+      delete state.dishNotes[ord.dishId];
+    }
+    const statusEl = document.getElementById('cmodal-note-status');
+    if (statusEl) statusEl.textContent = 'Saving...';
+    saveLocal();
+    clearTimeout(noteSyncTimer);
+    noteSyncTimer = setTimeout(() => {
+      syncToCloud();
+      renderMenu();
+      if (statusEl) statusEl.textContent = 'Saved & Synced';
+    }, 450);
+  }
+
+  function markCookModalStatus(status) {
+    const oid = state.cookModalOrderId;
+    if (!oid) return;
+    setOrderStatus(oid, status);
+    if (status === 'Done') {
+      closeCookModal();
+    } else {
+      showToast('Status set to Cooking 🔥');
+    }
+  }
+
+  function closeCookModal() {
+    state.cookModalOrderId = null;
+    document.getElementById('cook-modal').classList.add('hidden');
+    if (wakeLockSentinel) {
+      try { wakeLockSentinel.release(); } catch (e) {}
+      wakeLockSentinel = null;
+      const lbl = document.getElementById('wake-lock-label');
+      const btn = document.getElementById('btn-wake-lock');
+      if (lbl) lbl.textContent = 'Screen On: Off';
+      if (btn) btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E7E5E4] bg-white text-[#57534E] hover:border-[#292524] transition flex items-center gap-1';
+    }
   }
 
   // Full Vietnamese Meal Combo Generator
@@ -1410,26 +1651,37 @@
       }
     }
 
-    document.getElementById('orders-list').innerHTML = state.orders.map(o => `
-      <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm flex flex-col justify-between gap-2.5">
-        <div class="flex justify-between items-start gap-2">
-          <div>
-            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FAF6F0] text-[#78716C]">${o.slot} • ${o.portions}x</span>
-            <h4 class="font-bold text-sm text-[#1C1917] mt-1.5">${o.dishName}</h4>
-            <p class="text-[11px] text-[#78716C]">Ordered by <strong class="text-[#292524]">${o.orderedBy}</strong></p>
+    document.getElementById('orders-list').innerHTML = state.orders.map(o => {
+      const savedNote = (state.dishNotes && state.dishNotes[o.dishId]) || '';
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm flex flex-col justify-between gap-2.5">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FAF6F0] text-[#78716C]">${o.slot} • ${o.portions}x</span>
+              <h4 class="font-bold text-sm text-[#1C1917] mt-1.5">${o.dishName}</h4>
+              <p class="text-[11px] text-[#78716C]">Ordered by <strong class="text-[#292524]">${o.orderedBy}</strong></p>
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+              o.status === 'Cooking' ? 'bg-amber-100 text-amber-800' :
+              o.status === 'Done' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#FDECE6] text-[#C85A32]'
+            }">${o.status}</span>
           </div>
-          <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-            o.status === 'Cooking' ? 'bg-amber-100 text-amber-800' :
-            o.status === 'Done' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#FDECE6] text-[#C85A32]'
-          }">${o.status}</span>
+          ${o.note ? `<p class="text-xs bg-[#FAF6F0] text-[#57534E] px-2.5 py-1.5 rounded-lg italic">"${o.note}"</p>` : ''}
+          ${savedNote ? `<p class="text-[11px] bg-[#FEF3C7]/60 text-[#92400E] px-2.5 py-1 rounded-lg border border-amber-200 truncate">📝 ${savedNote}</p>` : ''}
+          <div class="flex gap-1.5 pt-1 mt-auto">
+            <button onclick="openCookMode('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#FAF6F0] hover:bg-[#292524] hover:text-white text-[#1C1917] border border-[#E7E5E4] transition shrink-0">
+              📖 Cook Steps
+            </button>
+            <button onclick="setOrderStatus('${o.id}', 'Cooking')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+              Cooking
+            </button>
+            <button onclick="setOrderStatus('${o.id}', 'Done')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
+              Done
+            </button>
+          </div>
         </div>
-        ${o.note ? `<p class="text-xs bg-[#FAF6F0] text-[#57534E] px-2.5 py-1.5 rounded-lg italic">"${o.note}"</p>` : ''}
-        <div class="flex gap-2 pt-1 mt-auto">
-          <button onclick="setOrderStatus('${o.id}', 'Cooking')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">Cooking</button>
-          <button onclick="setOrderStatus('${o.id}', 'Done')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">Mark Done</button>
-        </div>
-      </div>
-    `).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] bg-white rounded-2xl p-8 border border-[#E7E5E4]">No active orders right now. Pick a dish from the Menu or Reorder below!</p>`;
+      `;
+    }).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] bg-white rounded-2xl p-8 border border-[#E7E5E4]">No active orders right now. Pick a dish from the Menu or Reorder below!</p>`;
 
     // Render Past Cooked Meals History
     document.getElementById('history-list').innerHTML = state.orderHistory.map(h => `
@@ -1445,7 +1697,7 @@
           ↻ Reorder
         </button>
       </div>
-    `).join('') || `<p class="text-xs text-[#A8A29E] py-4 text-center">Completed meals will appear here automatically when you tap "Mark Done".</p>`;
+    `).join('') || `<p class="text-xs text-[#A8A29E] py-4 text-center">Completed meals will appear here automatically when you tap "Done".</p>`;
 
     // Aggregate Grocery List & Calculate VND Totals + Grams
     const itemMap = new Map();
@@ -1491,13 +1743,11 @@
             </div>
           </label>
           <div class="flex items-center gap-1 shrink-0">
-            <!-- 1x / 2x / 3x Pack Multiplier Toggle -->
             <button type="button" onclick="cycleGroceryMultiplier('${escapedName}')" class="text-[10px] font-bold px-1.5 py-0.5 rounded-lg border transition ${
               packCount > 1 ? 'bg-[#FDECE6] text-[#C85A32] border-[#C85A32]' : 'bg-white text-[#57534E] border-[#E7E5E4] hover:border-[#292524]'
             }" title="Tap to toggle 1x / 2x / 3x packs">
               ${packCount}x
             </button>
-            <!-- Editable Price + Gram Pill -->
             <button type="button" onclick="openPriceModal('${escapedName}')" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border transition ${
               unitPrice > 0 ? 'bg-[#FAF6F0] text-[#292524] border-[#E7E5E4] hover:border-[#C85A32]' : 'bg-white text-[#A8A29E] border-dashed border-[#D6D3D1]'
             }" title="Tap to edit VND price & gram weight">
@@ -1511,7 +1761,7 @@
       `;
     }).join('') || `<p class="text-xs text-[#A8A29E] py-4 text-center">Grocery list is empty.</p>`;
 
-    // Update Freely Adjustable Budget Progress Bar UI
+    // Update Budget Progress Bar UI
     const budget = state.budgetLimit || 300000;
     const pct = Math.min(100, Math.round((totalBasketVND / budget) * 100));
     document.getElementById('grocery-total-vnd').textContent = `~${formatVND(totalBasketVND)}`;
@@ -1831,7 +2081,8 @@
     document.getElementById('dish-cat-input').value = d.category;
     document.getElementById('dish-time-input').value = d.time;
     document.getElementById('dish-price-input').value = d.customPrice || '';
-    document.getElementById('dish-steps-input').value = d.steps || '';
+    document.getElementById('dish-steps-input').value = normalizeStepsArray(d.steps).join('\n');
+    document.getElementById('dish-kitchen-note-input').value = (state.dishNotes && state.dishNotes[d.id]) || '';
     state.formSelectedIngs = [...d.ingredients];
     switchTab('add');
   }
@@ -1856,6 +2107,7 @@
     document.getElementById('dish-time-input').value = '20 mins';
     document.getElementById('dish-price-input').value = '';
     document.getElementById('dish-steps-input').value = '';
+    document.getElementById('dish-kitchen-note-input').value = '';
     state.formSelectedIngs = [];
     renderFormIngredients();
   }
@@ -1867,15 +2119,25 @@
       return;
     }
     const editId = document.getElementById('edit-dish-id').value;
+    const dishId = editId || 'dish_' + Date.now();
     const rawPrice = document.getElementById('dish-price-input').value.trim();
+    const rawSteps = document.getElementById('dish-steps-input').value.trim();
+    const kitchenNote = document.getElementById('dish-kitchen-note-input').value.trim();
+
+    if (kitchenNote) {
+      state.dishNotes[dishId] = kitchenNote;
+    } else {
+      delete state.dishNotes[dishId];
+    }
+
     const payload = {
-      id: editId || 'dish_' + Date.now(),
+      id: dishId,
       name,
       category: document.getElementById('dish-cat-input').value,
       time: document.getElementById('dish-time-input').value.trim() || '20 mins',
       customPrice: rawPrice !== '' ? Math.max(0, Math.round(Number(rawPrice) || 0)) : null,
       ingredients: [...state.formSelectedIngs],
-      steps: document.getElementById('dish-steps-input').value.trim(),
+      steps: normalizeStepsArray(rawSteps),
       isEdited: true
     };
 
@@ -1901,6 +2163,7 @@
       roomId: state.roomId,
       dishes: state.dishes,
       removedDishIds: state.removedDishIds,
+      dishNotes: state.dishNotes,
       orders: state.orders,
       orderHistory: state.orderHistory,
       customGroceries: state.customGroceries,
@@ -1931,6 +2194,7 @@
         if (data.pin) state.pin = data.pin;
         if (Array.isArray(data.dishes)) state.dishes = data.dishes;
         if (Array.isArray(data.removedDishIds)) state.removedDishIds = data.removedDishIds;
+        if (data.dishNotes) state.dishNotes = data.dishNotes;
         if (Array.isArray(data.orders)) state.orders = data.orders;
         if (Array.isArray(data.orderHistory)) state.orderHistory = data.orderHistory;
         if (Array.isArray(data.customGroceries)) state.customGroceries = data.customGroceries;
