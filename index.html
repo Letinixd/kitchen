@@ -130,7 +130,7 @@
           <div class="text-center mb-3">
             <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">2. Enter Shared 4-Digit PIN</p>
             <div class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">
-              Default PIN: <span class="font-bold">1234</span> — change anytime in Settings
+              Private Couple PIN Protected • Change anytime in Settings
             </div>
           </div>
 
@@ -558,7 +558,7 @@
           <div class="p-3.5 rounded-2xl bg-cream border border-stone-200 space-y-2">
             <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Shared 4-Digit Access PIN</p>
             <div class="flex gap-2">
-              <input id="settings-new-pin" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="4 digits (e.g., 1234)"
+              <input id="settings-new-pin" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="4 digits (e.g., 2509)"
                      class="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs font-mono tracking-widest" />
             </div>
           </div>
@@ -571,8 +571,16 @@
           <!-- Sync Status & Reset -->
           <div class="pt-3 border-t border-stone-200 space-y-2.5">
             <div class="flex items-center justify-between text-xs">
+              <span class="text-stone-500">Firebase Project:</span>
+              <span class="font-mono font-semibold text-espresso">cooking-d981a</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-stone-500">Shared Room ID:</span>
+              <span id="settings-room-id" class="font-mono font-semibold text-espresso">our-kitchen-room</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
               <span class="text-stone-500">Storage & Sync Mode:</span>
-              <span id="settings-sync-status" class="font-semibold text-espresso">Local + Cloud Ready</span>
+              <span id="settings-sync-status" class="font-semibold text-espresso">Connecting...</span>
             </div>
 
             <button type="button" onclick="confirmResetDefaultDishes()"
@@ -602,566 +610,27 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Pre-baked Firebase Configuration (Project: cooking-d981a)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyChaiawFV0pWUUOlcJDulm9Rz9quV9v7wo",
+      authDomain: "cooking-d981a.firebaseapp.com",
+      projectId: "cooking-d981a",
+      storageBucket: "cooking-d981a.firebasestorage.app",
+      messagingSenderId: "1074025709074",
+      appId: "1:1074025709074:web:96d28a95335abb987622cb"
+    };
+    const DEFAULT_ROOM_ID = "our-kitchen-room";
+    const DEFAULT_PIN = "2509";
 
     // -------------------------------------------------------------------------
     // 1. STANDARDIZED BILINGUAL INGREDIENTS & 25 PRE-LOADED VIETNAMESE DISHES
-    // -------------------------------------------------------------------------
-    const INGREDIENT_GROUPS = [
-      {
-        group: "Proteins & Eggs (Thịt, Cá & Trứng)",
-        items: [
-          "Pork Belly (Ba rọi heo)",
-          "Lean Pork Loin (Thịt thăn / nạc dăm)",
-          "Ground Pork (Thịt heo xay)",
-          "Pork Ribs (Sườn non heo)",
-          "Chicken Breast (Ức gà)",
-          "Chicken Thighs (Má đùi gà)",
-          "Beef Slices (Thịt bò)",
-          "Fresh Shrimp (Tôm tươi)",
-          "Tilapia Fish (Cá diêu hồng)",
-          "Snakehead Fish (Cá lóc)",
-          "Chicken Eggs (Trứng gà)",
-          "Firm Tofu (Đậu hũ trắng)"
-        ]
-      },
-      {
-        group: "Vegetables & Mushrooms (Rau Củ & Nấm)",
-        items: [
-          "Bok Choy (Cải thìa)",
-          "Mustard Greens (Cải bẹ xanh)",
-          "White Cabbage (Bắp cải trắng)",
-          "Broccoli (Bông cải xanh)",
-          "Water Spinach (Rau muống)",
-          "Green Beans (Đậu que)",
-          "Tomatoes (Cà chua)",
-          "Kabocha Squash (Bí đỏ)",
-          "Carrot (Cà rốt)",
-          "Shiitake Mushrooms (Nấm đông cô)",
-          "Dried Seaweed (Rong biển khô)",
-          "Pineapple (Thơm / Dứa)",
-          "Okra (Đậu bắp)",
-          "Bean Sprouts (Giá đỗ)"
-        ]
-      },
-      {
-        group: "Aromatics & Pantry Staples (Gia Vị & Rau Thơm)",
-        items: [
-          "Garlic (Tỏi)",
-          "Purple Shallots (Hành tím)",
-          "Scallions (Hành lá)",
-          "Lemongrass (Sả cây)",
-          "Fresh Ginger (Gừng tươi)",
-          "Chili Pepper (Ớt tươi)",
-          "Fish Sauce (Nước mắm)",
-          "Soy Sauce (Nước tương)",
-          "Oyster Sauce (Dầu hào)",
-          "Black Pepper (Tiêu đen)",
-          "White Sugar (Đường cát)",
-          "Cooking Oil (Dầu ăn)",
-          "Tamarind Paste (Me chua)"
-        ]
-      }
-    ];
-
-    const PANTRY_BASICS = [
-      "Garlic (Tỏi)",
-      "Purple Shallots (Hành tím)",
-      "Scallions (Hành lá)",
-      "Fish Sauce (Nước mắm)",
-      "Soy Sauce (Nước tương)",
-      "Oyster Sauce (Dầu hào)",
-      "Black Pepper (Tiêu đen)",
-      "White Sugar (Đường cát)",
-      "Cooking Oil (Dầu ăn)"
-    ];
-
-    const ALL_TAGS = ["Braised", "Stir-Fry", "Soup", "Quick", "High-Protein", "Seared/Fried"];
-
-    const DEFAULT_DISHES = [
-      {
-        id: "dish-1",
-        enName: "Caramelized Braised Pork & Eggs",
-        viName: "Thịt Kho Trứng",
-        tags: ["Braised", "High-Protein"],
-        prepTime: 40,
-        ingredients: ["Pork Belly (Ba rọi heo)", "Chicken Eggs (Trứng gà)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Hard-boil eggs for 9 mins and peel.\n2. Caramelize sugar with oil until amber, sear cubed pork belly.\n3. Add garlic, shallots, fish sauce, pepper, eggs, and water; simmer 30 mins until glossy."
-      },
-      {
-        id: "dish-2",
-        enName: "Braised Tofu with Minced Pork & Mushrooms",
-        viName: "Đậu Hũ Kho Thịt Bằm",
-        tags: ["Braised", "Quick"],
-        prepTime: 20,
-        ingredients: ["Firm Tofu (Đậu hũ trắng)", "Ground Pork (Thịt heo xay)", "Shiitake Mushrooms (Nấm đông cô)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Soy Sauce (Nước tương)", "Oyster Sauce (Dầu hào)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Cube tofu and pan-sear until golden edges form.\n2. Sauté shallots and garlic, brown ground pork, add diced mushrooms and tofu.\n3. Simmer 5 mins with soy sauce, oyster sauce, and a splash of water; garnish with scallions."
-      },
-      {
-        id: "dish-3",
-        enName: "Lemongrass & Chili Stir-Fried Chicken",
-        viName: "Gà Xào Sả Ớt",
-        tags: ["Stir-Fry", "High-Protein", "Quick"],
-        prepTime: 20,
-        ingredients: ["Chicken Thighs (Má đùi gà)", "Lemongrass (Sả cây)", "Chili Pepper (Ớt tươi)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Fish Sauce (Nước mắm)", "Oyster Sauce (Dầu hào)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Marinate bite-sized chicken with minced lemongrass, garlic, fish sauce, and oyster sauce for 15 mins.\n2. Stir-fry over high heat with sliced chili until golden and fragrant."
-      },
-      {
-        id: "dish-4",
-        enName: "Minced Pork Omelette",
-        viName: "Trứng Chiên Thịt Bằm",
-        tags: ["Seared/Fried", "Quick", "High-Protein"],
-        prepTime: 15,
-        ingredients: ["Chicken Eggs (Trứng gà)", "Ground Pork (Thịt heo xay)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Whisk eggs with ground pork, minced shallots, chopped scallions, fish sauce, and pepper.\n2. Fry in a lightly oiled skillet over medium heat until golden on both sides."
-      },
-      {
-        id: "dish-5",
-        enName: "Garlic Stir-Fried Cabbage",
-        viName: "Bắp Cải Xào Tỏi",
-        tags: ["Stir-Fry", "Quick"],
-        prepTime: 10,
-        ingredients: ["White Cabbage (Bắp cải trắng)", "Garlic (Tỏi)", "Oyster Sauce (Dầu hào)", "Fish Sauce (Nước mắm)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Sauté crushed garlic in oil until fragrant.\n2. Toss in sliced cabbage on high heat with oyster sauce, a splash of fish sauce, and 2 tbsp water for 3 mins."
-      },
-      {
-        id: "dish-6",
-        enName: "Mustard Greens Soup with Minced Pork",
-        viName: "Canh Cải Bẹ Xanh Thịt Bằm",
-        tags: ["Soup", "Quick"],
-        prepTime: 15,
-        ingredients: ["Mustard Greens (Cải bẹ xanh)", "Ground Pork (Thịt heo xay)", "Fresh Ginger (Gừng tươi)", "Purple Shallots (Hành tím)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)"],
-        steps: "1. Season ground pork with shallots and pepper.\n2. Boil water with julienned ginger, drop in spoonfuls of pork, then add chopped mustard greens for 2 mins."
-      },
-      {
-        id: "dish-7",
-        enName: "Sweet & Sour Pork Ribs",
-        viName: "Sườn Xào Chua Ngọt",
-        tags: ["Braised", "Stir-Fry", "High-Protein"],
-        prepTime: 35,
-        ingredients: ["Pork Ribs (Sườn non heo)", "Tomatoes (Cà chua)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Tamarind Paste (Me chua)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Parboil ribs, then pan-sear until browned.\n2. Simmer ribs in a glaze of tamarind juice, fish sauce, sugar, garlic, and diced tomatoes until thick."
-      },
-      {
-        id: "dish-8",
-        enName: "Crispy Tilapia in Tomato Sauce",
-        viName: "Cá Diêu Hồng Chiên Sốt Cà",
-        tags: ["Seared/Fried", "High-Protein"],
-        prepTime: 30,
-        ingredients: ["Tilapia Fish (Cá diêu hồng)", "Tomatoes (Cà chua)", "Purple Shallots (Hành tím)", "Garlic (Tỏi)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Pan-fry scored tilapia until golden and crisp.\n2. Sauté shallots, garlic, and diced tomatoes with fish sauce and a pinch of sugar, then spoon over the fish with scallions."
-      },
-      {
-        id: "dish-9",
-        enName: "Lemongrass & Black Pepper Seared Chicken",
-        viName: "Gà Áp Chảo Sả Tiêu Đen",
-        tags: ["Seared/Fried", "High-Protein", "Quick"],
-        prepTime: 20,
-        ingredients: ["Chicken Breast (Ức gà)", "Lemongrass (Sả cây)", "Garlic (Tỏi)", "Oyster Sauce (Dầu hào)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Slice chicken breast into thin cutlets; marinate 15 mins with minced lemongrass, garlic, oyster sauce, fish sauce, and cracked pepper.\n2. Pan-sear 3–4 mins per side and rest 5 mins before slicing."
-      },
-      {
-        id: "dish-10",
-        enName: "Ginger-Garlic Braised Lean Pork & Eggs",
-        viName: "Thịt Kho Gừng Trứng",
-        tags: ["Braised", "High-Protein"],
-        prepTime: 35,
-        ingredients: ["Lean Pork Loin (Thịt thăn / nạc dăm)", "Chicken Eggs (Trứng gà)", "Fresh Ginger (Gừng tươi)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Caramelize sugar and oil until amber, sear cubed lean pork.\n2. Add julienned ginger, garlic, shallots, fish sauce, peeled boiled eggs, and water; simmer 25 mins."
-      },
-      {
-        id: "dish-11",
-        enName: "Stuffed Tofu in Tomato Sauce",
-        viName: "Đậu Hũ Nhồi Thịt Sốt Cà",
-        tags: ["Braised", "High-Protein"],
-        prepTime: 30,
-        ingredients: ["Firm Tofu (Đậu hũ trắng)", "Ground Pork (Thịt heo xay)", "Tomatoes (Cà chua)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Mix ground pork with shallots, scallions, and pepper; stuff into hollowed tofu blocks.\n2. Pan-sear meat-side down, then simmer in seasoned tomato sauce for 10 mins."
-      },
-      {
-        id: "dish-12",
-        enName: "Kabocha Squash Soup with Minced Pork",
-        viName: "Canh Bí Đỏ Thịt Bằm",
-        tags: ["Soup"],
-        prepTime: 20,
-        ingredients: ["Kabocha Squash (Bí đỏ)", "Ground Pork (Thịt heo xay)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)"],
-        steps: "1. Sauté shallots and seasoned ground pork briefly.\n2. Add water and cubed kabocha squash; simmer 12 mins until tender and garnish with scallions."
-      },
-      {
-        id: "dish-13",
-        enName: "Beef Stir-Fried with Broccoli",
-        viName: "Bò Xào Bông Cải Xanh",
-        tags: ["Stir-Fry", "High-Protein", "Quick"],
-        prepTime: 18,
-        ingredients: ["Beef Slices (Thịt bò)", "Broccoli (Bông cải xanh)", "Garlic (Tỏi)", "Oyster Sauce (Dầu hào)", "Soy Sauce (Nước tương)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Marinate thin beef slices with garlic, soy sauce, oyster sauce, and oil.\n2. Blanch broccoli 2 mins, sear beef quickly on high heat, then toss together."
-      },
-      {
-        id: "dish-14",
-        enName: "Steamed Minced Pork & Egg Custard",
-        viName: "Trứng Hấp Thịt Bằm",
-        tags: ["High-Protein"],
-        prepTime: 25,
-        ingredients: ["Ground Pork (Thịt heo xay)", "Chicken Eggs (Trứng gà)", "Shiitake Mushrooms (Nấm đông cô)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)"],
-        steps: "1. Mix ground pork, eggs (reserve 1 yolk for topping), diced mushrooms, shallots, fish sauce, and pepper.\n2. Steam 18 mins, brush reserved yolk on top, and steam 2 mins uncovered."
-      },
-      {
-        id: "dish-15",
-        enName: "Ginger Braised Chicken",
-        viName: "Gà Kho Gừng",
-        tags: ["Braised", "High-Protein"],
-        prepTime: 30,
-        ingredients: ["Chicken Thighs (Má đùi gà)", "Fresh Ginger (Gừng tươi)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Marinate chicken pieces with ginger, garlic, fish sauce, and pepper.\n2. Caramelize a touch of sugar, sear chicken, add water to half-cover, and simmer 20 mins until thick."
-      },
-      {
-        id: "dish-16",
-        enName: "Garlic Stir-Fried Water Spinach",
-        viName: "Rau Muống Xào Tỏi",
-        tags: ["Stir-Fry", "Quick"],
-        prepTime: 10,
-        ingredients: ["Water Spinach (Rau muống)", "Garlic (Tỏi)", "Oyster Sauce (Dầu hào)", "Fish Sauce (Nước mắm)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Flash-blanch water spinach in boiling water for 45 seconds.\n2. Stir-fry immediately on high heat with smashed garlic, oyster sauce, and fish sauce."
-      },
-      {
-        id: "dish-17",
-        enName: "Southern Sweet & Sour Fish Soup",
-        viName: "Canh Chua Cá Lóc",
-        tags: ["Soup", "High-Protein"],
-        prepTime: 25,
-        ingredients: ["Snakehead Fish (Cá lóc)", "Tomatoes (Cà chua)", "Pineapple (Thơm / Dứa)", "Okra (Đậu bắp)", "Bean Sprouts (Giá đỗ)", "Tamarind Paste (Me chua)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Garlic (Tỏi)"],
-        steps: "1. Simmer tamarind broth with pineapple and tomatoes.\n2. Poach snakehead fish steaks gently, add sliced okra and bean sprouts, and season with fish sauce and sugar."
-      },
-      {
-        id: "dish-18",
-        enName: "Caramelized Shrimp & Pork Belly",
-        viName: "Tôm Rim Thịt Ba Rọi",
-        tags: ["Braised", "High-Protein"],
-        prepTime: 25,
-        ingredients: ["Fresh Shrimp (Tôm tươi)", "Pork Belly (Ba rọi heo)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Render diced pork belly until golden, then add trimmed shrimp.\n2. Glaze with garlic, shallots, fish sauce, sugar, and black pepper until sticky and glossy."
-      },
-      {
-        id: "dish-19",
-        enName: "Bok Choy Stir-Fried with Shiitake Mushrooms",
-        viName: "Cải Thìa Xào Nấm Đông Cô",
-        tags: ["Stir-Fry", "Quick"],
-        prepTime: 12,
-        ingredients: ["Bok Choy (Cải thìa)", "Shiitake Mushrooms (Nấm đông cô)", "Garlic (Tỏi)", "Oyster Sauce (Dầu hào)", "Soy Sauce (Nước tương)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Sauté garlic and sliced shiitake mushrooms for 2 mins.\n2. Add halved bok choy, oyster sauce, soy sauce, and 2 tbsp water; cover 2 mins until tender-crisp."
-      },
-      {
-        id: "dish-20",
-        enName: "Seaweed Soup with Minced Pork & Tofu",
-        viName: "Canh Rong Biển Đậu Hũ Thịt Bằm",
-        tags: ["Soup", "Quick"],
-        prepTime: 15,
-        ingredients: ["Dried Seaweed (Rong biển khô)", "Firm Tofu (Đậu hũ trắng)", "Ground Pork (Thịt heo xay)", "Fresh Ginger (Gừng tươi)", "Scallions (Hành lá)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)"],
-        steps: "1. Soak dried seaweed for 5 mins and drain.\n2. Simmer seasoned ground pork and ginger in broth, add cubed tofu and seaweed for 3 mins."
-      },
-      {
-        id: "dish-21",
-        enName: "Lemongrass Pan-Fried Pork Belly",
-        viName: "Ba Rọi Chiên Sả Ớt",
-        tags: ["Seared/Fried", "High-Protein"],
-        prepTime: 25,
-        ingredients: ["Pork Belly (Ba rọi heo)", "Lemongrass (Sả cây)", "Chili Pepper (Ớt tươi)", "Garlic (Tỏi)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Score pork belly strips and marinate with finely minced lemongrass, garlic, chili, and fish sauce.\n2. Pan-fry over medium heat until crispy and golden."
-      },
-      {
-        id: "dish-22",
-        enName: "Minced Pork Stir-Fried with Green Beans",
-        viName: "Thịt Bằm Xào Đậu Que",
-        tags: ["Stir-Fry", "Quick"],
-        prepTime: 15,
-        ingredients: ["Ground Pork (Thịt heo xay)", "Green Beans (Đậu que)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Oyster Sauce (Dầu hào)", "Soy Sauce (Nước tương)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Brown ground pork with shallots and garlic.\n2. Toss in diagonally sliced green beans, oyster sauce, soy sauce, and a splash of water; stir-fry 4 mins."
-      },
-      {
-        id: "dish-23",
-        enName: "Claypot Braised Snakehead Fish",
-        viName: "Cá Lóc Kho Tộ",
-        tags: ["Braised", "High-Protein"],
-        prepTime: 30,
-        ingredients: ["Snakehead Fish (Cá lóc)", "Pork Belly (Ba rọi heo)", "Garlic (Tỏi)", "Purple Shallots (Hành tím)", "Scallions (Hành lá)", "Chili Pepper (Ớt tươi)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Black Pepper (Tiêu đen)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Marinate fish steaks with fish sauce, caramel sauce, shallots, and pepper.\n2. Layer over rendered pork belly slices and braise gently for 20 mins until sauce thickens."
-      },
-      {
-        id: "dish-24",
-        enName: "Tomato & Egg Stir-Fry",
-        viName: "Trứng Xào Cà Chua",
-        tags: ["Stir-Fry", "Quick"],
-        prepTime: 10,
-        ingredients: ["Chicken Eggs (Trứng gà)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Garlic (Tỏi)", "Fish Sauce (Nước mắm)", "White Sugar (Đường cát)", "Cooking Oil (Dầu ăn)"],
-        steps: "1. Soft-scramble beaten eggs and set aside.\n2. Cook tomato wedges with garlic, fish sauce, and a pinch of sugar until juicy, then fold eggs and scallions back in."
-      },
-      {
-        id: "dish-25",
-        enName: "Bok Choy Soup with Minced Pork",
-        viName: "Canh Cải Thìa Thịt Bằm",
-        tags: ["Soup", "Quick"],
-        prepTime: 15,
-        ingredients: ["Bok Choy (Cải thìa)", "Ground Pork (Thịt heo xay)", "Purple Shallots (Hành tím)", "Fish Sauce (Nước mắm)", "Black Pepper (Tiêu đen)"],
-        steps: "1. Bring water with shallots and seasoned ground pork to a boil.\n2. Add halved bok choy, season with fish sauce and pepper, and cook 2 mins."
-      }
-    ];
-
-    // -------------------------------------------------------------------------
-    // 2. APPLICATION STATE & STORAGE LAYER (FIRESTORE + LOCALSTORAGE FALLBACK)
-    // -------------------------------------------------------------------------
-    const STORAGE_KEY = "our_kitchen_state_v1";
-
-    let appState = {
-      partnerAName: "Person A",
-      partnerBName: "Person B",
-      pin: "1234",
-      dishes: [...DEFAULT_DISHES],
-      orders: [], // { id, dishId, dishEn, dishVi, ingredients, orderedBy, mealSlot, portions, note, status: 'Queued'|'Cooking'|'Done', createdAt }
-      fridgeIngredients: [], // array of standardized ingredient strings
-      customGroceries: [], // array of { id, label }
-      checkedGroceries: {} // map of grocery label -> boolean
-    };
-
-    // Session UI state
-    let currentUserKey = "A"; // 'A' or 'B'
-    let gateSelectedKey = "A";
-    let gatePinBuffer = "";
-    let activeTab = "menu";
-    let activeMenuTag = "All";
-    let expandedDishIds = new Set();
-    let showCompletedOrders = false;
-
-    // Order modal state
-    let orderingDish = null;
-    let selectedMealSlot = "Lunch";
-    let selectedPortions = 2;
-
-    // Dish editor form state
-    let formSelectedTags = new Set(["Quick"]);
-    let formSelectedIngredients = [];
-
-    // Firebase references
-    let db = null;
-    let firebaseUser = null;
-    let isCloudConnected = false;
-    let roomDocRef = null;
-    let ignoreNextSnapshot = false;
-
-    // Load local state immediately so UI renders with zero delay
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState = {
-            ...appState,
-            ...parsed,
-            dishes: Array.isArray(parsed.dishes) && parsed.dishes.length > 0 ? parsed.dishes : [...DEFAULT_DISHES],
-            orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-            fridgeIngredients: Array.isArray(parsed.fridgeIngredients) ? parsed.fridgeIngredients : [],
-            customGroceries: Array.isArray(parsed.customGroceries) ? parsed.customGroceries : [],
-            checkedGroceries: parsed.checkedGroceries || {}
-          };
-        }
-      } catch (e) {
-        console.warn("Could not parse local state:", e);
-      }
-    }
-
-    // Save state to localStorage and push to Firestore if connected
-    async function persistState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn("localStorage write failed:", e);
-      }
-
-      if (isCloudConnected && firebaseUser && roomDocRef) {
-        try {
-          ignoreNextSnapshot = true;
-          await setDoc(roomDocRef, {
-            ...appState,
-            updatedAt: Date.now()
-          });
-        } catch (err) {
-          console.warn("Cloud sync write warning:", err);
-          updateSyncIndicator(false, "Local Mode");
-        }
-      }
-    }
-
-    function updateSyncIndicator(online, label) {
-      const badge = document.getElementById("sync-badge");
-      const text = document.getElementById("sync-text");
-      const settingsStatus = document.getElementById("settings-sync-status");
-      if (!badge || !text) return;
-
-      if (online) {
-        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-olive-100 text-olive-700";
-        badge.querySelector("span").className = "w-1.5 h-1.5 rounded-full bg-olive-600";
-      } else {
-        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800";
-        badge.querySelector("span").className = "w-1.5 h-1.5 rounded-full bg-amber-500";
-      }
-      text.textContent = label;
-      if (settingsStatus) settingsStatus.textContent = label;
-    }
-
-    // Initialize Firebase Firestore with safe fallback
-    async function initFirebaseSync() {
-      try {
-        if (typeof __firebase_config === "undefined" || !__firebase_config) {
-          updateSyncIndicator(false, "Offline / Local");
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const appId = typeof __app_id !== "undefined" ? __app_id : "our-kitchen-app";
-
-        const fbApp = initializeApp(firebaseConfig);
-        const auth = getAuth(fbApp);
-        db = getFirestore(fbApp);
-
-        // RULE 3: Authenticate BEFORE any Firestore queries/snapshots
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          firebaseUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          firebaseUser = cred.user;
-        }
-
-        if (!firebaseUser) {
-          updateSyncIndicator(false, "Local Mode");
-          return;
-        }
-
-        // RULE 1: Strict public shared path for couple synchronization
-        roomDocRef = doc(db, "artifacts", appId, "public", "data", "kitchen_room", "shared_state");
-
-        // Initial fetch or seed
-        const snap = await getDoc(roomDocRef);
-        if (snap.exists()) {
-          const cloudData = snap.data();
-          appState = {
-            ...appState,
-            ...cloudData,
-            dishes: Array.isArray(cloudData.dishes) && cloudData.dishes.length > 0 ? cloudData.dishes : appState.dishes
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          refreshAllViews();
-        } else {
-          await setDoc(roomDocRef, { ...appState, updatedAt: Date.now() });
-        }
-
-        // Real-time listener for partner updates
-        onSnapshot(
-          roomDocRef,
-          (docSnap) => {
-            if (ignoreNextSnapshot) {
-              ignoreNextSnapshot = false;
-              return;
-            }
-            if (docSnap.exists()) {
-              const incoming = docSnap.data();
-              appState = {
-                ...appState,
-                ...incoming,
-                dishes: Array.isArray(incoming.dishes) && incoming.dishes.length > 0 ? incoming.dishes : appState.dishes
-              };
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-              refreshAllViews();
-            }
-          },
-          (error) => {
-            console.warn("Firestore snapshot error:", error);
-            isCloudConnected = false;
-            updateSyncIndicator(false, "Local Mode");
-          }
-        );
-
-        isCloudConnected = true;
-        updateSyncIndicator(true, "Live Sync");
-      } catch (err) {
-        console.warn("Running in local-only mode:", err);
-        isCloudConnected = false;
-        updateSyncIndicator(false, "Local Mode");
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 3. PROFILE & 4-DIGIT PIN GATE LOGIC
-    // -------------------------------------------------------------------------
-    window.selectGateProfile = function(key) {
-      gateSelectedKey = key;
-      const cardA = document.getElementById("select-person-a");
-      const cardB = document.getElementById("select-person-b");
-      const badgeA = document.getElementById("badge-selected-a");
-      const badgeB = document.getElementById("badge-selected-b");
-
-      if (key === "A") {
-        cardA.className = "cursor-pointer rounded-2xl p-3.5 bg-white border-2 border-terracotta-500 shadow-sm transition-all relative";
-        cardB.className = "cursor-pointer rounded-2xl p-3.5 bg-white border-2 border-stone-200 hover:border-stone-300 shadow-sm transition-all relative";
-        badgeA.classList.remove("hidden");
-        badgeB.classList.add("hidden");
-      } else {
-        cardB.className = "cursor-pointer rounded-2xl p-3.5 bg-white border-2 border-terracotta-500 shadow-sm transition-all relative";
-        cardA.className = "cursor-pointer rounded-2xl p-3.5 bg-white border-2 border-stone-200 hover:border-stone-300 shadow-sm transition-all relative";
-        badgeB.classList.remove("hidden");
-        badgeA.classList.add("hidden");
-      }
-    };
-
-    window.updatePartnerName = function(key, newVal) {
-      const trimmed = newVal.trim();
-      if (!trimmed) return;
-      if (key === "A") appState.partnerAName = trimmed;
-      if (key === "B") appState.partnerBName = trimmed;
-      syncNamesToUI();
-      persistState();
-    };
-
-    function syncNamesToUI() {
-      document.getElementById("gate-name-a").value = appState.partnerAName;
-      document.getElementById("gate-name-b").value = appState.partnerBName;
-
-      const activeName = currentUserKey === "A" ? appState.partnerAName : appState.partnerBName;
-      const avatar = document.getElementById("header-user-avatar");
-      avatar.textContent = activeName.charAt(0).toUpperCase();
-      avatar.className = currentUserKey === "A"
-        ? "w-5 h-5 rounded-full bg-terracotta-500 text-white text-[11px] font-bold flex items-center justify-center"
-        : "w-5 h-5 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center";
-      document.getElementById("header-user-name").textContent = activeName;
-    }
-
-    function renderPinDots() {
-      const dots = document.querySelectorAll(".pin-dot");
-      dots.forEach((dot, idx) => {
-        if (idx < gatePinBuffer.length) {
-          dot.className = "pin-dot w-3.5 h-3.5 rounded-full bg-terracotta-500 border-2 border-terracotta-500 scale-110 transition-all";
-        } else {
-          dot.className = "pin-dot w-3.5 h-3.5 rounded-full border-2 border-stone-300 transition-all";
-        }
-      });
-    }
-
-    window.pressPinKey = function(digit) {
-      if (gatePinBuffer.length >= 4) return;
-      document.getElementById("pin-error").textContent = "";
-      gatePinBuffer += digit;
-      renderPinDots();
-
-      if (gatePinBuffer.length === 4) {
-        if (gatePinBuffer === appState.pin) {
-          currentUserKey = gateSelectedKey;
-          syncNamesToUI();
-          document.getElementById("pin-gate").classList.add("hidden");
-          gatePinBuffer = "";
-          renderPinDots();
-          showToast(`Welcome to Our Kitchen, ${currentUserKey === "A" ? appState.partnerAName : appState.partnerBName}!`);
+// ... existing code ... -->
         } else {
           const dotsContainer = document.getElementById("pin-dots");
           dotsContainer.classList.add("animate-shake");
-          document.getElementById("pin-error").textContent = "Incorrect PIN. Try again (Default: 1234).";
+          document.getElementById("pin-error").textContent = "Incorrect PIN. Please try again.";
           setTimeout(() => {
             dotsContainer.classList.remove("animate-shake");
             gatePinBuffer = "";
@@ -1435,25 +904,25 @@
         status: "Queued",
         createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       };
+    // Save state to localStorage and push to Firestore if connected
+    async function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn("localStorage write failed:", e);
+      }
 
-      appState.orders.unshift(newOrder);
-      persistState();
-      updateQueueBadge();
-      closeOrderModal();
-      showToast(`Ordered "${newOrder.dishEn}" for ${newOrder.mealSlot}!`);
-    };
-
-    // -------------------------------------------------------------------------
-    // 6. TAB 2: KITCHEN QUEUE & AUTO-AGGREGATED SHOPPING LIST
-    // -------------------------------------------------------------------------
-    function updateQueueBadge() {
-      const activeCount = appState.orders.filter((o) => o.status !== "Done").length;
-      const badge = document.getElementById("nav-queue-badge");
-      if (activeCount > 0) {
-        badge.textContent = activeCount;
-        badge.classList.remove("hidden");
-      } else {
-        badge.classList.add("hidden");
+      if (isCloudConnected && roomDocRef) {
+        try {
+          ignoreNextSnapshot = true;
+          await setDoc(roomDocRef, {
+            ...appState,
+            updatedAt: Date.now()
+          });
+        } catch (err) {
+          console.warn("Cloud sync write warning:", err);
+          updateSyncIndicator(false, "Local Mode");
+        }
       }
     }
 
