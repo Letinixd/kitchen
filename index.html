@@ -3,1564 +3,985 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Our Kitchen — Couple's Meal Menu & Pantry</title>
+  <title>Our Kitchen • Private Table for Two</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            cream: '#FAF7F2',
-            sand: '#F2ECE1',
-            terracotta: {
-              50: '#FDF5F2',
-              100: '#FAE6DF',
-              200: '#F4C9BA',
-              500: '#C85A32',
-              600: '#B04A25',
-              700: '#8F3A1B',
-            },
-            olive: {
-              50: '#F4F7F2',
-              100: '#E3EBE0',
-              600: '#4A6B44',
-              700: '#395434',
-            },
-            espresso: '#2C221E',
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            serif: ['Playfair Display', 'serif'],
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Firebase Compat SDKs for zero-build browser hosting -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- External Configuration File -->
+  <script src="config.js"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
     body {
-      background-color: #EFEAE1;
-      color: #2C221E;
-      font-family: 'Inter', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF6F0;
+      color: #292524;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Hide scrollbars for horizontal filter chips */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-slide-up {
-      animation: fadeSlideUp 0.25s ease-out forwards;
-    }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px); }
-      75% { transform: translateX(6px); }
-    }
-    .animate-shake {
-      animation: shake 0.25s ease-in-out;
-    }
+    .font-serif-display { font-family: 'Playfair Display', serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex justify-center">
+<body class="min-h-screen flex justify-center bg-[#EAE3D9]">
 
-  <!-- Main Mobile-First Container (Centered cleanly on Desktop) -->
-  <div id="app-shell" class="w-full max-w-md bg-cream min-h-screen shadow-2xl relative flex flex-col border-x border-stone-200/80">
+  <!-- Mobile App Container -->
+  <div id="app" class="w-full max-w-md bg-[#FAF6F0] min-h-screen shadow-2xl relative flex flex-col">
 
-    <!-- ==================== PROFILE & PIN GATE OVERLAY ==================== -->
-    <div id="pin-gate" class="fixed inset-0 z-50 flex justify-center bg-espresso/60 backdrop-blur-sm">
-      <div class="w-full max-w-md bg-cream min-h-screen flex flex-col justify-between p-6 overflow-y-auto">
-        <!-- Top Brand Header -->
-        <div class="text-center pt-4">
-          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-terracotta-500 text-white shadow-md mb-3">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" opacity="0"/>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h18M5 13a7 7 0 0114 0M4 17h16a1 1 0 010 2H4a1 1 0 010-2zm8-12v2"/>
-            </svg>
-          </div>
-          <h1 class="font-serif text-3xl font-bold text-espresso tracking-tight">Our Kitchen</h1>
-          <p class="text-xs text-stone-500 mt-1">Private Table for Two • Menu, Fridge & Orders</p>
+    <!-- LOCK SCREEN -->
+    <div id="lock-screen" class="flex-1 flex flex-col justify-between p-6">
+      <div class="text-center mt-6">
+        <div class="w-14 h-14 bg-[#C85A32] text-white rounded-2xl mx-auto flex items-center justify-center shadow-md mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+          </svg>
         </div>
-
-        <!-- Step 1: Select Partner Profile (Inline Editable Names) -->
-        <div class="my-5">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2.5 text-center">
-            1. Who is ordering or cooking today?
-          </label>
-          <div class="grid grid-cols-2 gap-3">
-            <!-- Person A Card -->
-            <div id="select-person-a" onclick="selectGateProfile('A')"
-                 class="cursor-pointer rounded-2xl p-3.5 bg-white border-2 border-terracotta-500 shadow-sm transition-all relative">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="w-8 h-8 rounded-full bg-terracotta-100 text-terracotta-700 font-bold text-sm flex items-center justify-center">A</span>
-                <span id="badge-selected-a" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-terracotta-500 text-white">Selected</span>
-              </div>
-              <input id="gate-name-a" type="text" value="Person A" onclick="event.stopPropagation()" onchange="updatePartnerName('A', this.value)"
-                     aria-label="Edit Person A Name"
-                     class="w-full font-semibold text-sm text-espresso bg-stone-50 hover:bg-stone-100 focus:bg-white rounded-lg px-2 py-1 border border-stone-200 focus:border-terracotta-500 focus:outline-none" />
-              <p class="text-[10px] text-stone-400 mt-1">Tap name to edit</p>
-            </div>
-
-            <!-- Person B Card -->
-            <div id="select-person-b" onclick="selectGateProfile('B')"
-                 class="cursor-pointer rounded-2xl p-3.5 bg-white border-2 border-stone-200 hover:border-stone-300 shadow-sm transition-all relative">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-bold text-sm flex items-center justify-center">B</span>
-                <span id="badge-selected-b" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-terracotta-500 text-white">Selected</span>
-              </div>
-              <input id="gate-name-b" type="text" value="Person B" onclick="event.stopPropagation()" onchange="updatePartnerName('B', this.value)"
-                     aria-label="Edit Person B Name"
-                     class="w-full font-semibold text-sm text-espresso bg-stone-50 hover:bg-stone-100 focus:bg-white rounded-lg px-2 py-1 border border-stone-200 focus:border-terracotta-500 focus:outline-none" />
-              <p class="text-[10px] text-stone-400 mt-1">Tap name to edit</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 2: 4-Digit Shared PIN Keypad -->
-        <div class="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-sm">
-          <div class="text-center mb-3">
-            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">2. Enter Shared 4-Digit PIN</p>
-            <div class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">
-              Private Couple PIN Protected • Change anytime in Settings
-            </div>
-          </div>
-
-          <!-- PIN Dots Display -->
-          <div id="pin-dots" class="flex justify-center gap-3.5 my-4">
-            <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-stone-300 transition-all"></span>
-            <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-stone-300 transition-all"></span>
-            <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-stone-300 transition-all"></span>
-            <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-stone-300 transition-all"></span>
-          </div>
-          <p id="pin-error" class="text-center text-xs text-red-600 font-medium h-4 mb-2"></p>
-
-          <!-- Numeric Keypad -->
-          <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
-            <button type="button" onclick="pressPinKey('1')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">1</button>
-            <button type="button" onclick="pressPinKey('2')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">2</button>
-            <button type="button" onclick="pressPinKey('3')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">3</button>
-            <button type="button" onclick="pressPinKey('4')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">4</button>
-            <button type="button" onclick="pressPinKey('5')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">5</button>
-            <button type="button" onclick="pressPinKey('6')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">6</button>
-            <button type="button" onclick="pressPinKey('7')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">7</button>
-            <button type="button" onclick="pressPinKey('8')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">8</button>
-            <button type="button" onclick="pressPinKey('9')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">9</button>
-            <button type="button" onclick="clearPinInput()" class="h-12 rounded-2xl bg-stone-100 hover:bg-stone-200 active:scale-95 font-medium text-xs text-stone-600 transition">Clear</button>
-            <button type="button" onclick="pressPinKey('0')" class="h-12 rounded-2xl bg-cream hover:bg-sand active:scale-95 font-semibold text-lg text-espresso transition">0</button>
-            <button type="button" onclick="backspacePin()" class="h-12 rounded-2xl bg-stone-100 hover:bg-stone-200 active:scale-95 font-medium text-sm text-stone-600 transition">⌫</button>
-          </div>
-        </div>
-
-        <p class="text-center text-[11px] text-stone-400 pt-3">
-          Syncs orders & pantry across both phones automatically
-        </p>
+        <h1 class="font-serif-display text-3xl font-bold text-[#1C1917]">Our Kitchen</h1>
+        <p class="text-xs text-[#78716C] mt-1">Private Table for Two • Menu, Fridge & Orders</p>
       </div>
+
+      <!-- Profile Selector -->
+      <div class="my-4">
+        <p class="text-[11px] font-bold tracking-wider uppercase text-[#78716C] text-center mb-3">1. Who is ordering or cooking today?</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div id="card-user-A" onclick="selectProfile('A')" class="cursor-pointer bg-white rounded-2xl p-3.5 border-2 border-[#C85A32] shadow-sm transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-[#FDECE6] text-[#C85A32] font-bold text-xs flex items-center justify-center">A</span>
+              <span id="badge-user-A" class="text-[10px] font-semibold bg-[#C85A32] text-white px-2 py-0.5 rounded-full">Selected</span>
+            </div>
+            <input id="input-name-A" type="text" value="Person A" onclick="event.stopPropagation()" onchange="updateName('A', this.value)"
+              class="w-full font-semibold text-sm text-[#1C1917] bg-[#FAF6F0] rounded-lg px-2.5 py-1.5 border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+            <p class="text-[10px] text-[#A8A29E] mt-1">Tap name to edit</p>
+          </div>
+
+          <div id="card-user-B" onclick="selectProfile('B')" class="cursor-pointer bg-white rounded-2xl p-3.5 border-2 border-transparent shadow-sm transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold text-xs flex items-center justify-center">B</span>
+              <span id="badge-user-B" class="hidden text-[10px] font-semibold bg-[#C85A32] text-white px-2 py-0.5 rounded-full">Selected</span>
+            </div>
+            <input id="input-name-B" type="text" value="Person B" onclick="event.stopPropagation()" onchange="updateName('B', this.value)"
+              class="w-full font-semibold text-sm text-[#1C1917] bg-[#FAF6F0] rounded-lg px-2.5 py-1.5 border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+            <p class="text-[10px] text-[#A8A29E] mt-1">Tap name to edit</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PIN Keypad -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-[#E7E5E4]">
+        <p class="text-[11px] font-bold tracking-wider uppercase text-[#78716C] text-center mb-3">2. Enter Shared 4-Digit PIN</p>
+        <div class="flex justify-center gap-3 mb-4" id="pin-dots">
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-[#D6D3D1]"></span>
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-[#D6D3D1]"></span>
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-[#D6D3D1]"></span>
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-[#D6D3D1]"></span>
+        </div>
+        <p id="pin-error" class="text-center text-xs text-red-600 font-medium h-4 mb-2"></p>
+        <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
+          <button onclick="pressPin('1')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">1</button>
+          <button onclick="pressPin('2')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">2</button>
+          <button onclick="pressPin('3')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">3</button>
+          <button onclick="pressPin('4')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">4</button>
+          <button onclick="pressPin('5')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">5</button>
+          <button onclick="pressPin('6')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">6</button>
+          <button onclick="pressPin('7')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">7</button>
+          <button onclick="pressPin('8')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">8</button>
+          <button onclick="pressPin('9')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">9</button>
+          <button onclick="clearPin()" class="py-3 rounded-xl bg-[#FAF6F0] text-xs font-semibold text-[#78716C]">Clear</button>
+          <button onclick="pressPin('0')" class="py-3 rounded-xl bg-[#FAF6F0] hover:bg-[#F3ECE2] font-bold text-lg text-[#1C1917]">0</button>
+          <button onclick="backspacePin()" class="py-3 rounded-xl bg-[#FAF6F0] text-sm font-semibold text-[#78716C]">⌫</button>
+        </div>
+      </div>
+
+      <p id="sync-status-lock" class="text-center text-[11px] text-[#78716C] mt-4">Connecting to kitchen...</p>
     </div>
 
-    <!-- ==================== STICKY TOP HEADER ==================== -->
-    <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-stone-200/80 px-4 py-3 flex items-center justify-between">
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="font-serif text-xl font-bold text-espresso leading-none">Our Kitchen</h1>
-          <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-            <span id="sync-text">Connecting...</span>
-          </span>
+    <!-- MAIN APP SHELL -->
+    <div id="main-app" class="hidden flex-1 flex flex-col pb-20">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-[#FAF6F0]/95 backdrop-blur border-b border-[#E7E5E4] px-4 py-3 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-serif-display text-xl font-bold text-[#1C1917]">Our Kitchen</h1>
+            <span id="sync-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Local Mode</span>
+          </div>
+          <p class="text-xs text-[#78716C]">Hi, <span id="header-user-name" class="font-semibold text-[#C85A32]">Person A</span> • <button onclick="switchUserQuick()" class="underline">Switch</button></p>
         </div>
-        <p class="text-[11px] text-stone-500 mt-0.5">Home Menu & Lunchbox Planner</p>
-      </div>
-
-      <div class="flex items-center gap-1.5">
-        <!-- Active User Pill (Tap to switch user / lock) -->
-        <button type="button" onclick="lockAndSwitchUser()" title="Switch Partner or Lock"
-                class="flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full bg-white border border-stone-200 shadow-xs hover:border-terracotta-300 active:scale-95 transition">
-          <span id="header-user-avatar" class="w-5 h-5 rounded-full bg-terracotta-500 text-white text-[11px] font-bold flex items-center justify-center">A</span>
-          <span id="header-user-name" class="text-xs font-semibold text-espresso max-w-[76px] truncate">Person A</span>
-          <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+        <button onclick="openSettings()" class="p-2 rounded-xl bg-white border border-[#E7E5E4] text-[#57534E] hover:text-[#1C1917]" title="Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </button>
-
-        <!-- Settings Gear Button -->
-        <button type="button" onclick="openSettingsModal()" aria-label="Settings"
-                class="p-2 rounded-full bg-white border border-stone-200 text-stone-600 hover:text-terracotta-600 hover:border-terracotta-300 active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- Toast Notification Banner -->
-    <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-espresso text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between animate-slide-up">
-      <span id="toast-message">Action completed</span>
-      <span class="text-terracotta-200 font-bold ml-2">✓</span>
-    </div>
-
-    <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main class="flex-1 pb-24 overflow-y-auto">
+      </header>
 
       <!-- TAB 1: MENU & ORDER -->
       <section id="tab-menu" class="p-4 space-y-4">
-        <!-- Search Input -->
         <div class="relative">
-          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search dish or ingredient (e.g., Thịt kho, gà, tofu)..."
+            class="w-full bg-white rounded-2xl pl-10 pr-4 py-2.5 text-sm border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+          <svg class="w-4 h-4 text-[#A8A29E] absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search dish or ingredient (e.g., Thịt kho, chicken, tofu)..."
-                 class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-stone-200 text-sm text-espresso placeholder-stone-400 focus:outline-none focus:border-terracotta-500 shadow-2xs" />
-          <button id="menu-search-clear" onclick="clearMenuSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs font-bold">✕</button>
         </div>
 
-        <!-- Horizontal Scrollable Filter Pills -->
-        <div id="menu-filter-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          <!-- Rendered dynamically -->
-        </div>
-
-        <!-- Dish Count & Quick Hint -->
-        <div class="flex items-center justify-between text-xs text-stone-500 px-0.5">
-          <span id="menu-result-count">Showing 25 dishes</span>
-          <span>Tap a card to view cooking steps</span>
-        </div>
-
-        <!-- Dish Cards List -->
-        <div id="menu-dish-list" class="space-y-3.5">
-          <!-- Rendered dynamically -->
-        </div>
+        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="menu-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 2: KITCHEN QUEUE & SHOPPING LIST -->
-      <section id="tab-queue" class="hidden p-4 space-y-6">
-        <!-- Kitchen Queue Section -->
+      <!-- TAB 2: KITCHEN QUEUE & GROCERY LIST -->
+      <section id="tab-queue" class="hidden p-4 space-y-5">
         <div>
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="font-serif text-lg font-bold text-espresso">Kitchen Order Queue</h2>
-              <p class="text-xs text-stone-500">Live meal requests between you & your partner</p>
-            </div>
-            <button type="button" onclick="toggleCompletedOrders()" id="toggle-completed-btn"
-                    class="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-stone-600 hover:border-terracotta-300">
-              Show Done (<span id="completed-count">0</span>)
-            </button>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="font-serif-display text-lg font-bold text-[#1C1917]">Active Kitchen Orders</h2>
+            <button onclick="clearCompletedOrders()" class="text-xs text-[#78716C] hover:text-[#C85A32] font-medium">Clear Done</button>
           </div>
-
-          <div id="active-orders-list" class="space-y-3">
-            <!-- Active orders rendered here -->
-          </div>
-
-          <!-- Completed Orders Drawer -->
-          <div id="completed-orders-wrapper" class="hidden mt-4 pt-4 border-t border-dashed border-stone-300">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-stone-400">Completed Meals</span>
-              <button type="button" onclick="clearCompletedOrders()" class="text-xs text-red-600 hover:underline font-medium">Clear History</button>
-            </div>
-            <div id="completed-orders-list" class="space-y-2"></div>
-          </div>
+          <div id="orders-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- Auto-Aggregated Grocery / Shopping List -->
-        <div class="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-xs">
-          <div class="flex items-center justify-between mb-1">
-            <h2 class="font-serif text-lg font-bold text-espresso">Bách Hóa Xanh Grocery List</h2>
-            <span id="grocery-count-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-olive-100 text-olive-700">0 items</span>
+        <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-serif-display text-base font-bold text-[#1C1917]">Bách Hóa Xanh Grocery List</h3>
+              <p class="text-[11px] text-[#78716C]">Auto-combined from active orders + missing items</p>
+            </div>
+            <button onclick="clearCheckedGroceries()" class="text-xs text-[#C85A32] font-semibold">Clear Checked</button>
           </div>
-          <p class="text-xs text-stone-500 mb-3">Auto-combined from active Kitchen Queue + missing Fridge items</p>
 
-          <!-- Add Custom Grocery Item -->
-          <form onsubmit="addCustomGroceryItem(event)" class="flex gap-2 mb-3.5">
-            <input id="custom-grocery-input" type="text" placeholder="Add extra item (e.g., Jasmine rice 5kg)..."
-                   class="flex-1 px-3 py-2 rounded-xl bg-cream border border-stone-200 text-xs text-espresso focus:outline-none focus:border-terracotta-500" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-semibold transition">
-              + Add
-            </button>
-          </form>
-
-          <div id="grocery-list-container" class="divide-y divide-stone-100">
-            <!-- Aggregated & manual grocery items rendered here -->
+          <div class="flex gap-2 mb-3">
+            <input id="custom-grocery-input" type="text" placeholder="Add extra item (e.g., 10 eggs, scallions)..."
+              class="flex-1 bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+            <button onclick="addCustomGrocery()" class="bg-[#292524] text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Add</button>
           </div>
+
+          <div id="grocery-list" class="divide-y divide-[#F5F5F4]"></div>
         </div>
       </section>
 
       <!-- TAB 3: FRIDGE / PANTRY MATCHER -->
-      <section id="tab-fridge" class="hidden p-4 space-y-5">
-        <div class="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-xs">
-          <div class="flex items-start justify-between gap-2 mb-2">
-            <div>
-              <h2 class="font-serif text-lg font-bold text-espresso">What's in Our Fridge?</h2>
-              <p class="text-xs text-stone-500">Tap ingredients you have to match dishes</p>
-            </div>
-            <span id="fridge-selected-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-terracotta-100 text-terracotta-700 shrink-0">
-              0 selected
-            </span>
+      <section id="tab-fridge" class="hidden p-4 space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-serif-display text-lg font-bold text-[#1C1917]">What's in Our Fridge?</h2>
+            <button onclick="selectPantryBasics()" class="text-[11px] font-semibold bg-[#FDECE6] text-[#C85A32] px-2.5 py-1 rounded-lg">+ Pantry Basics</button>
           </div>
-
-          <!-- Quick Action Buttons -->
-          <div class="flex flex-wrap gap-2 my-3">
-            <button type="button" onclick="selectPantryBasics()"
-                    class="text-xs font-medium px-3 py-1.5 rounded-xl bg-olive-50 text-olive-700 border border-olive-200 hover:bg-olive-100 transition">
-              + Select Pantry Basics (Sauces & Garlic)
-            </button>
-            <button type="button" onclick="clearFridgeSelection()"
-                    class="text-xs font-medium px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition">
-              Clear All
-            </button>
-          </div>
-
-          <!-- Search Ingredients -->
-          <input id="fridge-search" type="text" oninput="renderFridgeChecklist()" placeholder="Filter ingredients (e.g., pork, tofu, cải thìa)..."
-                 class="w-full px-3.5 py-2 rounded-xl bg-cream border border-stone-200 text-xs text-espresso focus:outline-none focus:border-terracotta-500 mb-3" />
-
-          <!-- Categorized Ingredient Checklists -->
-          <div id="fridge-checklist-groups" class="space-y-3 max-h-72 overflow-y-auto pr-1">
-            <!-- Rendered dynamically -->
+          <p class="text-xs text-[#78716C] mb-3">Tap what you have on hand to see what we can cook right now.</p>
+          <input id="fridge-search" type="text" oninput="renderFridgeChips()" placeholder="Filter ingredients..."
+            class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4] mb-3 focus:outline-none focus:border-[#C85A32]" />
+          <div id="fridge-chips" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto"></div>
+          <div class="flex justify-between items-center mt-3 pt-2 border-t border-[#F5F5F4]">
+            <span id="selected-ing-count" class="text-xs text-[#78716C]">0 ingredients selected</span>
+            <button onclick="clearFridgeSelection()" class="text-xs text-[#78716C] underline">Clear all</button>
           </div>
         </div>
 
-        <!-- Matched Dishes Output -->
-        <div class="space-y-4">
-          <!-- 100% Ready to Cook -->
+        <div id="fridge-results" class="space-y-4"></div>
+      </section>
+
+      <!-- TAB 4: ADD / EDIT DISH -->
+      <section id="tab-add" class="hidden p-4 space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 id="form-dish-title" class="font-serif-display text-lg font-bold text-[#1C1917]">Add New Dish</h2>
+            <button id="cancel-edit-btn" onclick="resetDishForm()" class="hidden text-xs text-[#78716C] underline">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="edit-dish-id" />
+
           <div>
-            <div class="flex items-center gap-2 mb-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-olive-600"></span>
-              <h3 class="font-serif text-base font-bold text-espresso">100% Ready to Cook (<span id="ready-count">0</span>)</h3>
-            </div>
-            <div id="fridge-ready-list" class="space-y-2.5"></div>
+            <label class="block text-xs font-semibold text-[#57534E] mb-1">Dish Name (English & Vietnamese)</label>
+            <input id="dish-name-input" type="text" placeholder="e.g., Lemongrass Chicken (Gà Xào Sả Ớt)"
+              class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
           </div>
 
-          <!-- Almost Ready (Missing 1-2 Ingredients) -->
-          <div>
-            <div class="flex items-center gap-2 mb-2.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-              <h3 class="font-serif text-base font-bold text-espresso">Almost Ready — Missing 1–2 Items (<span id="almost-count">0</span>)</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#57534E] mb-1">Category</label>
+              <select id="dish-cat-input" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]">
+                <option value="Braised">Braised (Kho)</option>
+                <option value="Stir-Fry">Stir-Fry (Xào)</option>
+                <option value="Soup">Soup (Canh)</option>
+                <option value="Seared/Fried">Seared / Fried (Chiên/Áp chảo)</option>
+                <option value="Quick">Quick (&lt;20m)</option>
+                <option value="High-Protein">High-Protein</option>
+              </select>
             </div>
-            <div id="fridge-almost-list" class="space-y-2.5"></div>
+            <div>
+              <label class="block text-xs font-semibold text-[#57534E] mb-1">Prep & Cook Time</label>
+              <input id="dish-time-input" type="text" placeholder="e.g., 25 mins"
+                class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
+            </div>
           </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[#57534E] mb-1">Select Ingredients</label>
+            <div id="form-ing-chips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-[#FAF6F0] rounded-xl border border-[#E7E5E4]"></div>
+            <div class="flex gap-2 mt-2">
+              <input id="new-custom-ing" type="text" placeholder="Add custom ingredient..."
+                class="flex-1 bg-[#FAF6F0] rounded-xl px-3 py-1.5 text-xs border border-[#E7E5E4]" />
+              <button type="button" onclick="addCustomIngredientTag()" class="bg-[#E7E5E4] text-[#1C1917] text-xs font-semibold px-3 py-1.5 rounded-xl">+ Add</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[#57534E] mb-1">Short Cooking Steps / Notes</label>
+            <textarea id="dish-steps-input" rows="3" placeholder="1. Marinate meat... 2. Sear until golden..."
+              class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]"></textarea>
+          </div>
+
+          <button onclick="saveDish()" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white font-semibold py-2.5 rounded-xl shadow-sm transition">
+            Save Dish to Menu
+          </button>
         </div>
       </section>
 
-      <!-- TAB 4: ADD / EDIT DISHES -->
-      <section id="tab-manage" class="hidden p-4 space-y-5">
-        <div class="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-xs">
-          <div class="flex items-center justify-between mb-3">
-            <h2 id="dish-form-title" class="font-serif text-lg font-bold text-espresso">Add a New Dish</h2>
-            <button type="button" id="cancel-edit-dish-btn" onclick="resetDishForm()" class="hidden text-xs font-medium text-stone-500 hover:text-espresso underline">
-              Cancel Edit
-            </button>
+      <!-- BOTTOM NAVIGATION -->
+      <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-[#E7E5E4] grid grid-cols-4 py-2 z-30">
+        <button onclick="switchTab('menu')" id="nav-menu" class="flex flex-col items-center text-[#C85A32] font-semibold">
+          <span class="text-lg">📖</span>
+          <span class="text-[10px] mt-0.5">Menu</span>
+        </button>
+        <button onclick="switchTab('queue')" id="nav-queue" class="relative flex flex-col items-center text-[#78716C]">
+          <span class="text-lg">🍳</span>
+          <span class="text-[10px] mt-0.5">Queue</span>
+          <span id="queue-badge" class="hidden absolute top-0 right-5 bg-[#C85A32] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+        </button>
+        <button onclick="switchTab('fridge')" id="nav-fridge" class="flex flex-col items-center text-[#78716C]">
+          <span class="text-lg">🥬</span>
+          <span class="text-[10px] mt-0.5">Fridge</span>
+        </button>
+        <button onclick="switchTab('add')" id="nav-add" class="flex flex-col items-center text-[#78716C]">
+          <span class="text-lg">➕</span>
+          <span class="text-[10px] mt-0.5">Add Dish</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ORDER MODAL -->
+    <div id="order-modal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-[#C85A32]">Place Kitchen Order</p>
+            <h3 id="modal-dish-name" class="font-serif-display text-xl font-bold text-[#1C1917]">Dish Name</h3>
           </div>
-
-          <form id="dish-editor-form" onsubmit="saveDishForm(event)" class="space-y-3.5">
-            <input type="hidden" id="edit-dish-id" value="" />
-
-            <div>
-              <label class="block text-xs font-semibold text-stone-600 mb-1">English Dish Name *</label>
-              <input id="dish-en-name" type="text" required placeholder="e.g., Lemongrass Braised Pork Ribs"
-                     class="w-full px-3.5 py-2 rounded-xl bg-cream border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-stone-600 mb-1">Vietnamese Name (Tên món ăn)</label>
-              <input id="dish-vi-name" type="text" placeholder="e.g., Sườn Kho Sả Ớt"
-                     class="w-full px-3.5 py-2 rounded-xl bg-cream border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-stone-600 mb-1">Prep & Cook Time (mins)</label>
-                <input id="dish-prep-time" type="number" min="5" max="240" value="25" required
-                       class="w-full px-3.5 py-2 rounded-xl bg-cream border border-stone-200 text-sm focus:outline-none focus:border-terracotta-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-stone-600 mb-1">Category Tags</label>
-                <div id="dish-tag-selector" class="flex flex-wrap gap-1.5">
-                  <!-- Tag toggle buttons rendered dynamically -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Interactive Standardized Ingredient Builder -->
-            <div>
-              <label class="block text-xs font-semibold text-stone-600 mb-1">Ingredients (Matches Fridge & Shopping List) *</label>
-              <div id="selected-dish-ingredients" class="flex flex-wrap gap-1.5 min-h-[34px] p-2 rounded-xl bg-cream border border-stone-200 mb-2">
-                <span class="text-xs text-stone-400">No ingredients added yet...</span>
-              </div>
-
-              <!-- Quick Pick from Standardized Ingredients or Type New -->
-              <div class="flex gap-2">
-                <input id="ingredient-picker-input" list="standardized-ingredients-datalist" type="text"
-                       placeholder="Pick or type ingredient (e.g., Pork Belly (Ba rọi heo))..."
-                       class="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs focus:outline-none focus:border-terracotta-500" />
-                <datalist id="standardized-ingredients-datalist"></datalist>
-                <button type="button" onclick="addIngredientToForm()"
-                        class="px-3 py-2 rounded-xl bg-olive-600 hover:bg-olive-700 text-white text-xs font-semibold transition">
-                  + Add
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-stone-600 mb-1">Short Cooking Steps</label>
-              <textarea id="dish-steps" rows="3" placeholder="1. Marinate meat with garlic & fish sauce...&#10;2. Sear over medium heat until golden..."
-                        class="w-full px-3.5 py-2 rounded-xl bg-cream border border-stone-200 text-xs focus:outline-none focus:border-terracotta-500"></textarea>
-            </div>
-
-            <button type="submit" id="save-dish-submit-btn"
-                    class="w-full py-3 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-sm shadow-sm transition">
-              Save Dish to Menu
-            </button>
-          </form>
+          <button onclick="closeOrderModal()" class="text-[#78716C] text-xl font-bold">&times;</button>
         </div>
 
-        <!-- Existing Dishes Management List -->
         <div>
-          <h3 class="font-serif text-base font-bold text-espresso mb-2.5">Manage Menu Cookbook (<span id="manage-dish-count">0</span>)</h3>
-          <div id="manage-dish-list" class="space-y-2">
-            <!-- Rendered dynamically -->
+          <label class="block text-xs font-semibold text-[#57534E] mb-1.5">Meal Slot</label>
+          <div class="grid grid-cols-3 gap-2" id="slot-buttons">
+            <button type="button" onclick="selectSlot('Lunch')" class="slot-btn py-2 px-2 rounded-xl text-xs font-semibold border border-[#C85A32] bg-[#FDECE6] text-[#C85A32]">Lunch</button>
+            <button type="button" onclick="selectSlot('Dinner')" class="slot-btn py-2 px-2 rounded-xl text-xs font-semibold border border-[#E7E5E4] text-[#57534E]">Dinner</button>
+            <button type="button" onclick="selectSlot('Tomorrow Lunchbox')" class="slot-btn py-2 px-2 rounded-xl text-xs font-semibold border border-[#E7E5E4] text-[#57534E]">Lunchbox</button>
           </div>
         </div>
-      </section>
 
-    </main>
-
-    <!-- ==================== FIXED BOTTOM NAVIGATION BAR ==================== -->
-    <nav class="fixed bottom-0 z-30 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 grid grid-cols-4 gap-1">
-      <button type="button" onclick="switchTab('menu')" id="nav-menu"
-              class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-terracotta-600 bg-terracotta-50 font-semibold transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-        </svg>
-        <span class="text-[11px]">Menu</span>
-      </button>
-
-      <button type="button" onclick="switchTab('queue')" id="nav-queue"
-              class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-stone-500 hover:text-espresso font-medium transition">
-        <span id="nav-queue-badge" class="hidden absolute top-1 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-        </svg>
-        <span class="text-[11px]">Queue & List</span>
-      </button>
-
-      <button type="button" onclick="switchTab('fridge')" id="nav-fridge"
-              class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-stone-500 hover:text-espresso font-medium transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm0 8h14M8 7v1m0 6v2"/>
-        </svg>
-        <span class="text-[11px]">Fridge</span>
-      </button>
-
-      <button type="button" onclick="switchTab('manage')" id="nav-manage"
-              class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-stone-500 hover:text-espresso font-medium transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-        </svg>
-        <span class="text-[11px]">Add Dish</span>
-      </button>
-    </nav>
-
-    <!-- ==================== ORDER DISH BOTTOM-SHEET MODAL ==================== -->
-    <div id="order-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-espresso/50 backdrop-blur-xs p-0 sm:p-4">
-      <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
-        <div class="flex items-start justify-between mb-3">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta-600">Place Kitchen Order</span>
-            <h3 id="order-modal-dish-en" class="font-serif text-xl font-bold text-espresso mt-0.5">Dish Name</h3>
-            <p id="order-modal-dish-vi" class="text-xs text-stone-500">Vietnamese Name</p>
+        <div>
+          <label class="block text-xs font-semibold text-[#57534E] mb-1.5">Portions</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="portion-1" onclick="selectPortions(1)" class="py-2 rounded-xl text-xs font-semibold border border-[#E7E5E4] text-[#57534E]">1 Portion</button>
+            <button type="button" id="portion-2" onclick="selectPortions(2)" class="py-2 rounded-xl text-xs font-semibold border border-[#C85A32] bg-[#FDECE6] text-[#C85A32]">2 Portions (Both)</button>
           </div>
-          <button type="button" onclick="closeOrderModal()" class="p-1.5 rounded-full bg-stone-100 text-stone-500 hover:text-espresso">✕</button>
         </div>
 
-        <form onsubmit="submitDishOrder(event)" class="space-y-4">
-          <!-- Meal Slot Selector -->
-          <div>
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5">When is this meal for?</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" onclick="selectMealSlot('Lunch')" class="meal-slot-btn py-2 px-2 rounded-xl border-2 border-terracotta-500 bg-terracotta-50 text-terracotta-700 text-xs font-semibold transition">
-                ☀️ Lunch
-              </button>
-              <button type="button" onclick="selectMealSlot('Dinner')" class="meal-slot-btn py-2 px-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-xs font-semibold transition">
-                🌙 Dinner
-              </button>
-              <button type="button" onclick="selectMealSlot('Tomorrow\'s Lunchbox')" class="meal-slot-btn py-2 px-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-xs font-semibold transition">
-                🥡 Lunchbox
-              </button>
-            </div>
-          </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#57534E] mb-1">Chef Notes (Optional)</label>
+          <input id="order-note-input" type="text" placeholder="e.g., No honey, extra garlic, pack for work..."
+            class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
+        </div>
 
-          <!-- Portions / Quantity -->
-          <div>
-            <label class="block text-xs font-semibold text-stone-600 mb-1.5">Portions</label>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="selectOrderPortions(1)" id="portion-btn-1"
-                      class="py-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-xs font-semibold transition">
-                1 Portion (Just Me)
-              </button>
-              <button type="button" onclick="selectOrderPortions(2)" id="portion-btn-2"
-                      class="py-2 rounded-xl border-2 border-terracotta-500 bg-terracotta-50 text-terracotta-700 text-xs font-semibold transition">
-                2 Portions (Both of Us)
-              </button>
-            </div>
-          </div>
-
-          <!-- Custom Request Notes -->
-          <div>
-            <label class="block text-xs font-semibold text-stone-600 mb-1">Special Note for the Chef</label>
-            <input id="order-custom-note" type="text" placeholder="e.g., extra garlic, no honey, less spicy, pack sauce separately..."
-                   class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-stone-200 text-xs text-espresso focus:outline-none focus:border-terracotta-500" />
-            <!-- Quick Note Chips -->
-            <div class="flex flex-wrap gap-1.5 mt-2">
-              <button type="button" onclick="appendOrderNote('No honey')" class="text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600">+ No honey</button>
-              <button type="button" onclick="appendOrderNote('Extra garlic')" class="text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600">+ Extra garlic</button>
-              <button type="button" onclick="appendOrderNote('Less spicy')" class="text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600">+ Less spicy</button>
-              <button type="button" onclick="appendOrderNote('Extra veggies')" class="text-[11px] px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600">+ Extra veggies</button>
-            </div>
-          </div>
-
-          <button type="submit" class="w-full py-3 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-sm shadow-md transition">
-            Send Order to Kitchen Queue
-          </button>
-        </form>
+        <button onclick="confirmOrder()" class="w-full bg-[#C85A32] text-white font-semibold py-3 rounded-xl shadow">
+          Send Order to Kitchen
+        </button>
       </div>
     </div>
 
-    <!-- ==================== SETTINGS MODAL ==================== -->
-    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 backdrop-blur-xs p-4">
-      <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-serif text-xl font-bold text-espresso">Kitchen Settings</h3>
-          <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-full bg-stone-100 text-stone-500 hover:text-espresso">✕</button>
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center">
+          <h3 class="font-serif-display text-lg font-bold text-[#1C1917]">Kitchen Settings</h3>
+          <button onclick="closeSettings()" class="text-[#78716C] text-xl font-bold">&times;</button>
         </div>
 
-        <div class="space-y-4">
-          <!-- Partner Names -->
-          <div class="p-3.5 rounded-2xl bg-cream border border-stone-200 space-y-2.5">
-            <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Partner Names</p>
-            <div>
-              <label class="block text-[11px] text-stone-500 mb-1">Partner A Name</label>
-              <input id="settings-name-a" type="text" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs font-medium" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-stone-500 mb-1">Partner B Name</label>
-              <input id="settings-name-b" type="text" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs font-medium" />
-            </div>
-          </div>
-
-          <!-- Change 4-Digit Shared PIN -->
-          <div class="p-3.5 rounded-2xl bg-cream border border-stone-200 space-y-2">
-            <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Shared 4-Digit Access PIN</p>
-            <div class="flex gap-2">
-              <input id="settings-new-pin" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="4 digits (e.g., 2509)"
-                     class="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs font-mono tracking-widest" />
-            </div>
-          </div>
-
-          <button type="button" onclick="saveSettingsModal()"
-                  class="w-full py-2.5 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-xs shadow-xs transition">
-            Save Names & PIN
-          </button>
-
-          <!-- Sync Status & Reset -->
-          <div class="pt-3 border-t border-stone-200 space-y-2.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-stone-500">Firebase Project:</span>
-              <span class="font-mono font-semibold text-espresso">cooking-d981a</span>
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-stone-500">Shared Room ID:</span>
-              <span id="settings-room-id" class="font-mono font-semibold text-espresso">our-kitchen-room</span>
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-stone-500">Storage & Sync Mode:</span>
-              <span id="settings-sync-status" class="font-semibold text-espresso">Connecting...</span>
-            </div>
-
-            <button type="button" onclick="confirmResetDefaultDishes()"
-                    class="w-full py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-xs transition">
-              Restore 25 Default Vietnamese Dishes
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Custom Confirmation Modal (No browser confirm()) -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 backdrop-blur-xs p-4">
-      <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl text-center">
-        <h4 id="confirm-modal-title" class="font-serif text-lg font-bold text-espresso mb-1">Are you sure?</h4>
-        <p id="confirm-modal-desc" class="text-xs text-stone-500 mb-4">This action cannot be undone.</p>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="closeConfirmModal()" class="py-2 rounded-xl bg-stone-100 text-stone-600 text-xs font-semibold">Cancel</button>
-          <button type="button" id="confirm-modal-yes-btn" class="py-2 rounded-xl bg-terracotta-500 text-white text-xs font-semibold">Confirm</button>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Person A Name</label>
+            <input id="set-name-A" type="text" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Person B Name</label>
+            <input id="set-name-B" type="text" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Shared 4-Digit PIN</label>
+            <input id="set-pin" type="text" maxlength="4" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Shared Room ID</label>
+            <input id="set-room" type="text" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Firebase Config JSON (Loaded from config.js)</label>
+          <textarea id="set-firebase" rows="4" class="w-full bg-[#FAF6F0] rounded-xl p-2.5 text-[11px] font-mono border border-[#E7E5E4]"></textarea>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveSettings()" class="flex-1 bg-[#C85A32] text-white text-xs font-semibold py-2.5 rounded-xl">Save & Sync</button>
+          <button onclick="lockApp()" class="px-4 bg-[#F5F5F4] text-[#57534E] text-xs font-semibold py-2.5 rounded-xl">Lock</button>
         </div>
       </div>
     </div>
 
   </div>
 
-  <!-- ==================== FIREBASE + APPLICATION LOGIC ==================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+<script>
+  const EXT_CFG = window.KITCHEN_CONFIG || {};
 
-    // Pre-baked Firebase Configuration (Project: cooking-d981a)
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyChaiawFV0pWUUOlcJDulm9Rz9quV9v7wo",
-      authDomain: "cooking-d981a.firebaseapp.com",
-      projectId: "cooking-d981a",
-      storageBucket: "cooking-d981a.firebasestorage.app",
-      messagingSenderId: "1074025709074",
-      appId: "1:1074025709074:web:96d28a95335abb987622cb"
-    };
-    const DEFAULT_ROOM_ID = "our-kitchen-room";
-    const DEFAULT_PIN = "2509";
+  const STANDARD_INGREDIENTS = [
+    "Pork belly (Ba rọi)", "Lean pork (Thịt nạc)", "Ground pork (Thịt bằm)", "Pork ribs (Sườn non)",
+    "Chicken breast (Ức gà)", "Chicken thigh (Má đùi gà)", "Chicken eggs (Trứng gà)",
+    "Firm tofu (Đậu hũ trắng)", "Tilapia / Fish (Cá diêu hồng)", "Shrimp (Tôm tươi)",
+    "Bok choy (Cải thìa)", "Mustard greens (Cải bẹ xanh)", "White cabbage (Bắp cải)",
+    "Broccoli (Bông cải xanh)", "Tomatoes (Cà chua)", "Carrot (Cà rốt)",
+    "Pumpkin (Bí đỏ)", "Winter melon (Bí đao)", "Shiitake mushrooms (Nấm đông cô)",
+    "Lemongrass (Sả cây)", "Fresh ginger (Gừng)", "Garlic (Tỏi)",
+    "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)",
+    "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)", "Black pepper (Tiêu đen)",
+    "Cooking oil (Dầu ăn)", "White sugar (Đường cát)"
+  ];
 
-    // -------------------------------------------------------------------------
-    // 1. STANDARDIZED BILINGUAL INGREDIENTS & 25 PRE-LOADED VIETNAMESE DISHES
-// ... existing code ... -->
+  const PANTRY_BASICS = [
+    "Fish sauce (Nước mắm)", "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)",
+    "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)", "White sugar (Đường cát)",
+    "Garlic (Tỏi)", "Purple shallots (Hành tím)"
+  ];
+
+  const DEFAULT_DISHES = [
+    { id: "d1", name: "Caramelized Braised Pork & Eggs (Thịt Kho Trứng)", category: "Braised", time: "40 mins", ingredients: ["Pork belly (Ba rọi)", "Chicken eggs (Trứng gà)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)"], steps: "1. Caramelize sugar until amber, sear pork cubes. 2. Add fish sauce, aromatics, water, and peeled boiled eggs. 3. Simmer 30 mins until glossy." },
+    { id: "d2", name: "Ginger-Garlic Braised Lean Pork (Thịt Kho Gừng)", category: "Braised", time: "30 mins", ingredients: ["Lean pork (Thịt nạc)", "Fresh ginger (Gừng)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sear sliced lean pork with caramelized sugar. 2. Add julienned ginger, garlic, and fish sauce. 3. Simmer 20 mins until sauce thickens." },
+    { id: "d3", name: "Braised Tofu with Minced Pork (Đậu Hũ Kho Thịt Bằm)", category: "Braised", time: "20 mins", ingredients: ["Firm tofu (Đậu hũ trắng)", "Ground pork (Thịt bằm)", "Shiitake mushrooms (Nấm đông cô)", "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Scallions (Hành lá)"], steps: "1. Pan-fry cubed tofu until golden. 2. Brown ground pork with shallots and mushrooms. 3. Simmer tofu and pork in soy-oyster sauce for 5 mins." },
+    { id: "d4", name: "Lemongrass & Pepper Seared Chicken (Gà Áp Chảo Sả Tiêu)", category: "High-Protein", time: "20 mins", ingredients: ["Chicken breast (Ức gà)", "Lemongrass (Sả cây)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Marinate sliced chicken breast with minced lemongrass, garlic, oyster sauce, and pepper. 2. Pan-sear 3-4 mins per side." },
+    { id: "d5", name: "Lemongrass Stir-Fried Chicken (Gà Xào Sả Ớt)", category: "Stir-Fry", time: "20 mins", ingredients: ["Chicken thigh (Má đùi gà)", "Lemongrass (Sả cây)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Oyster sauce (Dầu hào)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté minced lemongrass, garlic, and shallots. 2. Stir-fry bite-sized chicken thighs on high heat with fish sauce and oyster sauce." },
+    { id: "d6", name: "Minced Pork Omelet (Trứng Chiên Thịt Bằm)", category: "Quick", time: "12 mins", ingredients: ["Chicken eggs (Trứng gà)", "Ground pork (Thịt bằm)", "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté minced pork and shallots until cooked. 2. Whisk eggs with fish sauce and scallions, pour over pork, and fry until golden on both sides." },
+    { id: "d7", name: "Garlic Stir-Fried Cabbage (Bắp Cải Xào Tỏi)", category: "Quick", time: "10 mins", ingredients: ["White cabbage (Bắp cải)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté crushed garlic until fragrant. 2. Toss shredded cabbage on high heat with oyster sauce and a splash of fish sauce for 3 mins." },
+    { id: "d8", name: "Mustard Greens & Minced Pork Soup (Canh Cải Bẹ Xanh Thịt Bằm)", category: "Soup", time: "15 mins", ingredients: ["Mustard greens (Cải bẹ xanh)", "Ground pork (Thịt bằm)", "Fresh ginger (Gừng)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)"], steps: "1. Boil water with shallots and sliced ginger, drop in seasoned ground pork. 2. Add chopped mustard greens and simmer 2 mins." },
+    { id: "d9", name: "Tomato Stuffed Tofu (Đậu Hũ Nhồi Thịt Sốt Cà)", category: "Braised", time: "25 mins", ingredients: ["Firm tofu (Đậu hũ trắng)", "Ground pork (Thịt bằm)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Stuff fried tofu pockets with seasoned ground pork. 2. Pan-sear stuffed side down, then simmer in crushed tomato sauce for 10 mins." },
+    { id: "d10", name: "Garlic Seared Chicken & Broccoli (Ức Gà Xào Bông Cải Xanh)", category: "High-Protein", time: "20 mins", ingredients: ["Chicken breast (Ức gà)", "Broccoli (Bông cải xanh)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Soy sauce (Nước tương)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sear marinated chicken strips. 2. Steam-sauté broccoli florets with 2 tbsp water, then toss together with oyster sauce." },
+    { id: "d11", name: "Blanched Bok Choy with Oyster Sauce (Cải Thìa Sốt Dầu Hào)", category: "Quick", time: "10 mins", ingredients: ["Bok choy (Cải thìa)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Soy sauce (Nước tương)", "Cooking oil (Dầu ăn)"], steps: "1. Blanch bok choy in boiling water for 90 seconds and drain. 2. Drizzle with sautéed garlic, oyster sauce, and soy sauce." },
+    { id: "d12", name: "Savory Braised Pork Ribs (Sườn Non Kho Tiêu)", category: "Braised", time: "35 mins", ingredients: ["Pork ribs (Sườn non)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Caramelize sugar and sear pork ribs. 2. Add fish sauce, garlic, shallots, and water; simmer 25 mins until tender and sticky." },
+    { id: "d13", name: "Pan-Fried Tilapia in Tomato Sauce (Cá Diêu Hồng Sốt Cà)", category: "Seared/Fried", time: "25 mins", ingredients: ["Tilapia / Fish (Cá diêu hồng)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Purple shallots (Hành tím)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Pan-fry fish until crispy on both sides. 2. Simmer chopped tomatoes with fish sauce and pour over the fish with scallions." },
+    { id: "d14", name: "Pumpkin & Minced Pork Soup (Canh Bí Đỏ Thịt Bằm)", category: "Soup", time: "20 mins", ingredients: ["Pumpkin (Bí đỏ)", "Ground pork (Thịt bằm)", "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)"], steps: "1. Sauté shallots and ground pork, add water and bring to a boil. 2. Add cubed pumpkin and cook 10 mins until tender." },
+    { id: "d15", name: "Winter Melon & Shrimp Soup (Canh Bí Đao Nấu Tôm)", category: "Soup", time: "15 mins", ingredients: ["Winter melon (Bí đao)", "Shrimp (Tôm tươi)", "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Black pepper (Tiêu đen)"], steps: "1. Sauté chopped shrimp with shallots, add water. 2. Add sliced winter melon and simmer 6-8 mins until translucent." },
+    { id: "d16", name: "Caramelized Shrimp & Pork Belly (Tôm Rim Thịt Ba Rọi)", category: "Braised", time: "25 mins", ingredients: ["Shrimp (Tôm tươi)", "Pork belly (Ba rọi)", "Fish sauce (Nước mắm)", "White sugar (Đường cát)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)"], steps: "1. Render pork belly fat, add sugar to caramelize. 2. Toss in shrimp, garlic, and fish sauce; cook on medium-high until glazed." },
+    { id: "d17", name: "Stir-Fried Pork with Broccoli & Carrots (Thịt Xào Bông Cải Cà Rốt)", category: "Stir-Fry", time: "18 mins", ingredients: ["Lean pork (Thịt nạc)", "Broccoli (Bông cải xanh)", "Carrot (Cà rốt)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Cooking oil (Dầu ăn)"], steps: "1. Sear thinly sliced lean pork with garlic. 2. Add blanched broccoli and carrots, toss with oyster sauce and black pepper." },
+    { id: "d18", name: "Soy-Glazed Chicken Thighs (Gà Kho Nước Tương)", category: "Braised", time: "25 mins", ingredients: ["Chicken thigh (Má đùi gà)", "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)", "Garlic (Tỏi)", "Purple shallots (Hành tím)", "Black pepper (Tiêu đen)", "Cooking oil (Dầu ăn)"], steps: "1. Sear chicken thighs skin-side down until golden. 2. Add soy sauce, oyster sauce, garlic, and water; simmer 15 mins." },
+    { id: "d19", name: "Scallion Scrambled Eggs with Tomatoes (Trứng Xào Cà Chua)", category: "Quick", time: "10 mins", ingredients: ["Chicken eggs (Trứng gà)", "Tomatoes (Cà chua)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)", "Cooking oil (Dầu ăn)"], steps: "1. Soft-scramble beaten eggs and set aside. 2. Cook wedged tomatoes with fish sauce until saucy, fold eggs back in with scallions." },
+    { id: "d20", name: "Shiitake Mushroom & Bok Choy Stir-Fry (Nấm Đông Cô Xào Cải Thìa)", category: "Quick", time: "15 mins", ingredients: ["Shiitake mushrooms (Nấm đông cô)", "Bok choy (Cải thìa)", "Garlic (Tỏi)", "Oyster sauce (Dầu hào)", "Soy sauce (Nước tương)", "Cooking oil (Dầu ăn)"], steps: "1. Sauté sliced shiitake mushrooms with garlic. 2. Add bok choy, oyster sauce, and soy sauce; stir-fry 3 mins." }
+  ];
+
+  // App State
+  let state = {
+    currentUser: localStorage.getItem('ok_currentUser') || 'A',
+    names: JSON.parse(localStorage.getItem('ok_names')) || EXT_CFG.defaultNames || { A: 'Person A', B: 'Person B' },
+    pin: localStorage.getItem('ok_pin') || EXT_CFG.pin || '2509',
+    roomId: localStorage.getItem('ok_roomId') || EXT_CFG.roomId || 'our-kitchen-room',
+    firebaseConfig: JSON.parse(localStorage.getItem('ok_firebaseConfig')) || EXT_CFG.firebaseConfig || null,
+    dishes: JSON.parse(localStorage.getItem('ok_dishes')) || DEFAULT_DISHES,
+    orders: JSON.parse(localStorage.getItem('ok_orders')) || [],
+    customGroceries: JSON.parse(localStorage.getItem('ok_customGroceries')) || [],
+    checkedGroceries: JSON.parse(localStorage.getItem('ok_checkedGroceries')) || {},
+    selectedFridge: JSON.parse(localStorage.getItem('ok_selectedFridge')) || [],
+    activeCategory: 'All',
+    pinBuffer: '',
+    modalDishId: null,
+    modalSlot: 'Lunch',
+    modalPortions: 2,
+    formSelectedIngs: []
+  };
+
+  let db = null;
+  let unsubscribeRoom = null;
+
+  function saveLocal() {
+    localStorage.setItem('ok_currentUser', state.currentUser);
+    localStorage.setItem('ok_names', JSON.stringify(state.names));
+    localStorage.setItem('ok_pin', state.pin);
+    localStorage.setItem('ok_roomId', state.roomId);
+    localStorage.setItem('ok_firebaseConfig', JSON.stringify(state.firebaseConfig));
+    localStorage.setItem('ok_dishes', JSON.stringify(state.dishes));
+    localStorage.setItem('ok_orders', JSON.stringify(state.orders));
+    localStorage.setItem('ok_customGroceries', JSON.stringify(state.customGroceries));
+    localStorage.setItem('ok_checkedGroceries', JSON.stringify(state.checkedGroceries));
+    localStorage.setItem('ok_selectedFridge', JSON.stringify(state.selectedFridge));
+  }
+
+  async function syncToCloud() {
+    saveLocal();
+    if (!db) return;
+    try {
+      await db.collection('kitchenRooms').doc(state.roomId).set({
+        names: state.names,
+        pin: state.pin,
+        dishes: state.dishes,
+        orders: state.orders,
+        customGroceries: state.customGroceries,
+        checkedGroceries: state.checkedGroceries,
+        updatedAt: Date.now()
+      }, { merge: true });
+    } catch (e) {
+      console.error('Firestore write error:', e);
+    }
+  }
+
+  function initFirebase() {
+    const badge = document.getElementById('sync-badge');
+    const lockMsg = document.getElementById('sync-status-lock');
+    if (!state.firebaseConfig || !state.firebaseConfig.apiKey) {
+      badge.textContent = 'Local Mode';
+      lockMsg.textContent = 'Running in Local Mode (add Firebase in Settings to sync)';
+      return;
+    }
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(state.firebaseConfig);
+      }
+      db = firebase.firestore();
+      if (unsubscribeRoom) unsubscribeRoom();
+
+      unsubscribeRoom = db.collection('kitchenRooms').doc(state.roomId).onSnapshot((doc) => {
+        badge.textContent = 'Live Synced';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        lockMsg.textContent = `Connected to Room: ${state.roomId}`;
+
+        if (doc.exists) {
+          const data = doc.data();
+          if (data.names) state.names = data.names;
+          if (data.pin) state.pin = data.pin;
+          if (data.dishes && data.dishes.length) state.dishes = data.dishes;
+          if (data.orders) state.orders = data.orders;
+          if (data.customGroceries) state.customGroceries = data.customGroceries;
+          if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
+          saveLocal();
+          refreshAllUI();
         } else {
-          const dotsContainer = document.getElementById("pin-dots");
-          dotsContainer.classList.add("animate-shake");
-          document.getElementById("pin-error").textContent = "Incorrect PIN. Please try again.";
-          setTimeout(() => {
-            dotsContainer.classList.remove("animate-shake");
-            gatePinBuffer = "";
-            renderPinDots();
-          }, 400);
+          syncToCloud();
         }
-      }
-    };
-
-    window.clearPinInput = function() {
-      gatePinBuffer = "";
-      document.getElementById("pin-error").textContent = "";
-      renderPinDots();
-    };
-
-    window.backspacePin = function() {
-      gatePinBuffer = gatePinBuffer.slice(0, -1);
-      renderPinDots();
-    };
-
-    window.lockAndSwitchUser = function() {
-      gatePinBuffer = "";
-      renderPinDots();
-      selectGateProfile(currentUserKey === "A" ? "B" : "A");
-      document.getElementById("pin-gate").classList.remove("hidden");
-    };
-
-    // -------------------------------------------------------------------------
-    // 4. NAVIGATION & TOAST HELPERS
-    // -------------------------------------------------------------------------
-    window.switchTab = function(tabName) {
-      activeTab = tabName;
-      ["menu", "queue", "fridge", "manage"].forEach((t) => {
-        const sec = document.getElementById(`tab-${t}`);
-        const btn = document.getElementById(`nav-${t}`);
-        if (t === tabName) {
-          sec.classList.remove("hidden");
-          btn.className = "nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-terracotta-600 bg-terracotta-50 font-semibold transition";
-        } else {
-          sec.classList.add("hidden");
-          btn.className = "nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-stone-500 hover:text-espresso font-medium transition";
-        }
+      }, (err) => {
+        console.error(err);
+        badge.textContent = 'Sync Error';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800';
+        lockMsg.textContent = 'Firestore connection error — check rules/config';
       });
-
-      if (tabName === "menu") renderMenu();
-      if (tabName === "queue") renderQueueAndGroceries();
-      if (tabName === "fridge") renderFridgeTab();
-      if (tabName === "manage") renderManageTab();
-    };
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const banner = document.getElementById("toast-banner");
-      document.getElementById("toast-message").textContent = msg;
-      banner.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        banner.classList.add("hidden");
-      }, 2400);
+    } catch (e) {
+      console.error('Firebase init failed:', e);
+      badge.textContent = 'Config Error';
     }
+  }
 
-    // -------------------------------------------------------------------------
-    // 5. TAB 1: MENU & ORDERING
-    // -------------------------------------------------------------------------
-    function renderFilterPills() {
-      const container = document.getElementById("menu-filter-pills");
-      const filters = ["All", ...ALL_TAGS];
-      container.innerHTML = filters.map((tag) => {
-        const isActive = activeMenuTag === tag;
-        return `
-          <button type="button" onclick="setMenuTag('${tag}')"
-            class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-              isActive
-                ? "bg-espresso text-white shadow-xs"
-                : "bg-white text-stone-600 border border-stone-200 hover:border-stone-300"
-            }">
-            ${tag}
-          </button>
-        `;
-      }).join("");
-    }
-
-    window.setMenuTag = function(tag) {
-      activeMenuTag = tag;
-      renderFilterPills();
-      renderMenu();
-    };
-
-    window.clearMenuSearch = function() {
-      document.getElementById("menu-search").value = "";
-      renderMenu();
-    };
-
-    window.toggleDishExpand = function(dishId) {
-      if (expandedDishIds.has(dishId)) {
-        expandedDishIds.delete(dishId);
+  // Lock & Profile Logic
+  function selectProfile(user) {
+    state.currentUser = user;
+    saveLocal();
+    ['A', 'B'].forEach(u => {
+      const card = document.getElementById(`card-user-${u}`);
+      const badge = document.getElementById(`badge-user-${u}`);
+      if (u === user) {
+        card.classList.add('border-[#C85A32]');
+        card.classList.remove('border-transparent');
+        badge.classList.remove('hidden');
       } else {
-        expandedDishIds.add(dishId);
+        card.classList.remove('border-[#C85A32]');
+        card.classList.add('border-transparent');
+        badge.classList.add('hidden');
       }
-      renderMenu();
-    };
+    });
+  }
 
-    window.renderMenu = function() {
-      const query = document.getElementById("menu-search").value.trim().toLowerCase();
-      const clearBtn = document.getElementById("menu-search-clear");
-      clearBtn.classList.toggle("hidden", query.length === 0);
+  function updateName(user, val) {
+    state.names[user] = val.trim() || `Person ${user}`;
+    syncToCloud();
+    refreshAllUI();
+  }
 
-      const filtered = appState.dishes.filter((dish) => {
-        const matchesTag = activeMenuTag === "All" || (dish.tags && dish.tags.includes(activeMenuTag));
-        if (!matchesTag) return false;
-        if (!query) return true;
-
-        const inName = dish.enName.toLowerCase().includes(query) || (dish.viName && dish.viName.toLowerCase().includes(query));
-        const inIng = (dish.ingredients || []).some((ing) => ing.toLowerCase().includes(query));
-        return inName || inIng;
-      });
-
-      document.getElementById("menu-result-count").textContent = `Showing ${filtered.length} dish${filtered.length === 1 ? "" : "es"}`;
-
-      const listEl = document.getElementById("menu-dish-list");
-      if (filtered.length === 0) {
-        listEl.innerHTML = `
-          <div class="text-center py-10 bg-white rounded-3xl border border-stone-200 p-6">
-            <p class="font-serif text-base font-bold text-espresso">No dishes matched your filter</p>
-            <p class="text-xs text-stone-500 mt-1">Try another search term or add this dish in the "Add Dish" tab.</p>
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map((dish) => {
-        const isExpanded = expandedDishIds.has(dish.id);
-        const visibleIngs = isExpanded ? dish.ingredients : dish.ingredients.slice(0, 5);
-        const extraCount = dish.ingredients.length - visibleIngs.length;
-
-        return `
-          <article class="bg-white rounded-3xl p-4 border border-stone-200/90 shadow-2xs hover:border-terracotta-200 transition">
-            <div onclick="toggleDishExpand('${dish.id}')" class="cursor-pointer">
-              <!-- Top Tags & Prep Time -->
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <div class="flex flex-wrap gap-1">
-                  ${(dish.tags || []).map((t) => `
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-terracotta-50 text-terracotta-700 border border-terracotta-100">
-                      ${t}
-                    </span>
-                  `).join("")}
-                </div>
-                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 shrink-0">
-                  <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                  ${dish.prepTime || 20}m
-                </span>
-              </div>
-
-              <!-- Dish Titles -->
-              <h3 class="font-serif text-lg font-bold text-espresso leading-snug">${escapeHtml(dish.enName)}</h3>
-              ${dish.viName ? `<p class="text-xs font-medium text-terracotta-600 mt-0.5">${escapeHtml(dish.viName)}</p>` : ""}
-
-              <!-- Bilingual Ingredient Chips -->
-              <div class="flex flex-wrap gap-1.5 mt-3">
-                ${visibleIngs.map((ing) => `
-                  <span class="text-[11px] px-2.5 py-0.5 rounded-lg bg-cream text-stone-700 border border-stone-200/80">
-                    ${escapeHtml(ing)}
-                  </span>
-                `).join("")}
-                ${extraCount > 0 ? `
-                  <span class="text-[11px] px-2 py-0.5 rounded-lg bg-stone-100 text-stone-500 font-medium">
-                    +${extraCount} more
-                  </span>
-                ` : ""}
-              </div>
-
-              <!-- Expandable Cooking Steps -->
-              ${isExpanded ? `
-                <div class="mt-3 pt-3 border-t border-stone-100 text-xs text-stone-600 space-y-1">
-                  <p class="font-semibold text-espresso">Quick Cooking Steps:</p>
-                  <p class="whitespace-pre-line leading-relaxed">${escapeHtml(dish.steps || "Season ingredients to taste and cook until tender and aromatic.")}</p>
-                </div>
-              ` : ""}
-            </div>
-
-            <!-- Card Footer Actions -->
-            <div class="mt-3.5 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
-              <button type="button" onclick="toggleDishExpand('${dish.id}')" class="text-xs font-medium text-stone-500 hover:text-espresso">
-                ${isExpanded ? "Hide steps ▲" : "View recipe ▼"}
-              </button>
-              <button type="button" onclick="openOrderModal('${dish.id}')"
-                      class="px-4 py-2 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 active:scale-95 text-white text-xs font-semibold shadow-xs transition">
-                Order Dish
-              </button>
-            </div>
-          </article>
-        `;
-      }).join("");
-    };
-
-    // Order Modal Controls
-    window.openOrderModal = function(dishId) {
-      const dish = appState.dishes.find((d) => d.id === dishId);
-      if (!dish) return;
-      orderingDish = dish;
-      selectedMealSlot = "Lunch";
-      selectedPortions = 2;
-
-      document.getElementById("order-modal-dish-en").textContent = dish.enName;
-      document.getElementById("order-modal-dish-vi").textContent = dish.viName || "";
-      document.getElementById("order-custom-note").value = "";
-
-      selectMealSlot("Lunch");
-      selectOrderPortions(2);
-      document.getElementById("order-modal").classList.remove("hidden");
-    };
-
-    window.closeOrderModal = function() {
-      document.getElementById("order-modal").classList.add("hidden");
-      orderingDish = null;
-    };
-
-    window.selectMealSlot = function(slot) {
-      selectedMealSlot = slot;
-      document.querySelectorAll(".meal-slot-btn").forEach((btn) => {
-        if (btn.textContent.includes(slot.replace("Tomorrow's ", ""))) {
-          btn.className = "meal-slot-btn py-2 px-2 rounded-xl border-2 border-terracotta-500 bg-terracotta-50 text-terracotta-700 text-xs font-semibold transition";
-        } else {
-          btn.className = "meal-slot-btn py-2 px-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-xs font-semibold transition";
-        }
-      });
-    };
-
-    window.selectOrderPortions = function(count) {
-      selectedPortions = count;
-      const b1 = document.getElementById("portion-btn-1");
-      const b2 = document.getElementById("portion-btn-2");
-      if (count === 1) {
-        b1.className = "py-2 rounded-xl border-2 border-terracotta-500 bg-terracotta-50 text-terracotta-700 text-xs font-semibold transition";
-        b2.className = "py-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-xs font-semibold transition";
+  function pressPin(digit) {
+    if (state.pinBuffer.length >= 4) return;
+    state.pinBuffer += digit;
+    updatePinDots();
+    if (state.pinBuffer.length === 4) {
+      if (state.pinBuffer === state.pin) {
+        document.getElementById('pin-error').textContent = '';
+        document.getElementById('lock-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        refreshAllUI();
       } else {
-        b2.className = "py-2 rounded-xl border-2 border-terracotta-500 bg-terracotta-50 text-terracotta-700 text-xs font-semibold transition";
-        b1.className = "py-2 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-xs font-semibold transition";
-      }
-    };
-
-    window.appendOrderNote = function(snippet) {
-      const input = document.getElementById("order-custom-note");
-      const current = input.value.trim();
-      if (!current) {
-        input.value = snippet;
-      } else if (!current.toLowerCase().includes(snippet.toLowerCase())) {
-        input.value = `${current}, ${snippet.toLowerCase()}`;
-      }
-    };
-
-    window.submitDishOrder = function(e) {
-      e.preventDefault();
-      if (!orderingDish) return;
-
-      const ordererName = currentUserKey === "A" ? appState.partnerAName : appState.partnerBName;
-      const note = document.getElementById("order-custom-note").value.trim();
-
-      const newOrder = {
-        id: "ord-" + Date.now(),
-        dishId: orderingDish.id,
-        dishEn: orderingDish.enName,
-        dishVi: orderingDish.viName || "",
-        ingredients: orderingDish.ingredients || [],
-        orderedBy: ordererName,
-        mealSlot: selectedMealSlot,
-        portions: selectedPortions,
-        note: note,
-        status: "Queued",
-        createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      };
-    // Save state to localStorage and push to Firestore if connected
-    async function persistState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn("localStorage write failed:", e);
-      }
-
-      if (isCloudConnected && roomDocRef) {
-        try {
-          ignoreNextSnapshot = true;
-          await setDoc(roomDocRef, {
-            ...appState,
-            updatedAt: Date.now()
-          });
-        } catch (err) {
-          console.warn("Cloud sync write warning:", err);
-          updateSyncIndicator(false, "Local Mode");
-        }
+        document.getElementById('pin-error').textContent = 'Incorrect PIN — try again';
+        setTimeout(() => { state.pinBuffer = ''; updatePinDots(); }, 400);
       }
     }
+  }
 
-    window.advanceOrderStatus = function(orderId, nextStatus) {
-      const order = appState.orders.find((o) => o.id === orderId);
-      if (!order) return;
-      order.status = nextStatus;
-      persistState();
-      renderQueueAndGroceries();
-      updateQueueBadge();
-      showToast(`Marked "${order.dishEn}" as ${nextStatus}`);
-    };
-
-    window.removeOrder = function(orderId) {
-      appState.orders = appState.orders.filter((o) => o.id !== orderId);
-      persistState();
-      renderQueueAndGroceries();
-      updateQueueBadge();
-    };
-
-    window.toggleCompletedOrders = function() {
-      showCompletedOrders = !showCompletedOrders;
-      document.getElementById("completed-orders-wrapper").classList.toggle("hidden", !showCompletedOrders);
-    };
-
-    window.clearCompletedOrders = function() {
-      appState.orders = appState.orders.filter((o) => o.status !== "Done");
-      persistState();
-      renderQueueAndGroceries();
-      showToast("Cleared completed order history");
-    };
-
-    window.addCustomGroceryItem = function(e) {
-      e.preventDefault();
-      const input = document.getElementById("custom-grocery-input");
-      const val = input.value.trim();
-      if (!val) return;
-      appState.customGroceries.push({ id: "groc-" + Date.now(), label: val });
-      input.value = "";
-      persistState();
-      renderQueueAndGroceries();
-    };
-
-    window.removeCustomGrocery = function(id, label) {
-      appState.customGroceries = appState.customGroceries.filter((g) => g.id !== id);
-      delete appState.checkedGroceries[label];
-      persistState();
-      renderQueueAndGroceries();
-    };
-
-    window.toggleGroceryCheck = function(label) {
-      appState.checkedGroceries[label] = !appState.checkedGroceries[label];
-      persistState();
-      renderQueueAndGroceries();
-    };
-
-    function renderQueueAndGroceries() {
-      const activeOrders = appState.orders.filter((o) => o.status !== "Done");
-      const completedOrders = appState.orders.filter((o) => o.status === "Done");
-
-      document.getElementById("completed-count").textContent = completedOrders.length;
-
-      const activeListEl = document.getElementById("active-orders-list");
-      if (activeOrders.length === 0) {
-        activeListEl.innerHTML = `
-          <div class="bg-white rounded-3xl p-6 border border-stone-200 text-center">
-            <p class="font-serif text-base font-bold text-espresso">Kitchen Queue is Empty</p>
-            <p class="text-xs text-stone-500 mt-1 mb-3">Pick a dish from the Menu tab to request Lunch, Dinner, or tomorrow's Lunchbox.</p>
-            <button type="button" onclick="switchTab('menu')" class="px-4 py-2 rounded-2xl bg-terracotta-500 text-white text-xs font-semibold">
-              Browse Menu
-            </button>
-          </div>
-        `;
-      } else {
-        activeListEl.innerHTML = activeOrders.map((order) => {
-          const isCooking = order.status === "Cooking";
-          return `
-            <div class="bg-white rounded-3xl p-4 border-2 ${isCooking ? "border-amber-400" : "border-stone-200/90"} shadow-2xs">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                      isCooking ? "bg-amber-100 text-amber-800" : "bg-terracotta-100 text-terracotta-700"
-                    }">
-                      ${isCooking ? "🔥 Cooking Now" : "⏳ Queued"}
-                    </span>
-                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cream text-stone-700 border border-stone-200">
-                      ${escapeHtml(order.mealSlot)} • ${order.portions || 2}p
-                    </span>
-                  </div>
-                  <h3 class="font-serif text-base font-bold text-espresso">${escapeHtml(order.dishEn)}</h3>
-                  ${order.dishVi ? `<p class="text-xs text-terracotta-600">${escapeHtml(order.dishVi)}</p>` : ""}
-                </div>
-                <button type="button" onclick="removeOrder('${order.id}')" title="Cancel Order" class="text-stone-400 hover:text-red-500 text-xs p-1">✕</button>
-              </div>
-
-              <p class="text-[11px] text-stone-500 mt-1.5">
-                Ordered by <span class="font-semibold text-espresso">${escapeHtml(order.orderedBy)}</span> at ${escapeHtml(order.createdAt || "")}
-              </p>
-
-              ${order.note ? `
-                <div class="mt-2 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900">
-                  <span class="font-semibold">Note:</span> ${escapeHtml(order.note)}
-                </div>
-              ` : ""}
-
-              <!-- Status Progression Buttons -->
-              <div class="mt-3 pt-2.5 border-t border-stone-100 flex gap-2">
-                ${!isCooking ? `
-                  <button type="button" onclick="advanceOrderStatus('${order.id}', 'Cooking')"
-                          class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition">
-                    Start Cooking
-                  </button>
-                ` : ""}
-                <button type="button" onclick="advanceOrderStatus('${order.id}', 'Done')"
-                        class="flex-1 py-2 rounded-xl bg-olive-600 hover:bg-olive-700 text-white text-xs font-semibold transition">
-                  ✓ Mark Done
-                </button>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-
-      // Render Completed History
-      const compListEl = document.getElementById("completed-orders-list");
-      compListEl.innerHTML = completedOrders.length === 0
-        ? `<p class="text-xs text-stone-400">No completed meals yet.</p>`
-        : completedOrders.map((o) => `
-          <div class="flex items-center justify-between bg-white/70 px-3 py-2 rounded-xl border border-stone-200 text-xs">
-            <div>
-              <span class="font-medium text-stone-600 line-through">${escapeHtml(o.dishEn)}</span>
-              <span class="text-[10px] text-stone-400 ml-1">(${escapeHtml(o.orderedBy)})</span>
-            </div>
-            <button type="button" onclick="advanceOrderStatus('${o.id}', 'Queued')" class="text-[11px] text-terracotta-600 font-semibold hover:underline">
-              Re-order
-            </button>
-          </div>
-        `).join("");
-
-      // Aggregate Ingredients from Active Orders + Custom/Fridge Missing Groceries
-      const aggregatedMap = new Map(); // label -> { count, source: 'queue' | 'custom', customId? }
-
-      activeOrders.forEach((order) => {
-        (order.ingredients || []).forEach((ing) => {
-          const existing = aggregatedMap.get(ing);
-          if (existing) {
-            existing.count += 1;
-          } else {
-            aggregatedMap.set(ing, { count: 1, source: "queue" });
-          }
-        });
-      });
-
-      appState.customGroceries.forEach((item) => {
-        if (!aggregatedMap.has(item.label)) {
-          aggregatedMap.set(item.label, { count: 1, source: "custom", customId: item.id });
-        }
-      });
-
-      const allGroceries = Array.from(aggregatedMap.entries());
-      document.getElementById("grocery-count-badge").textContent = `${allGroceries.length} item${allGroceries.length === 1 ? "" : "s"}`;
-
-      const grocContainer = document.getElementById("grocery-list-container");
-      if (allGroceries.length === 0) {
-        grocContainer.innerHTML = `
-          <p class="text-xs text-stone-400 py-4 text-center">
-            No ingredients queued yet. Order a dish or add missing items from the Fridge tab!
-          </p>
-        `;
-      } else {
-        grocContainer.innerHTML = allGroceries.map(([label, meta]) => {
-          const isChecked = !!appState.checkedGroceries[label];
-          const inFridge = appState.fridgeIngredients.includes(label);
-          return `
-            <div class="py-2.5 flex items-center justify-between gap-2">
-              <label class="flex items-center gap-2.5 cursor-pointer flex-1">
-                <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleGroceryCheck('${escapeAttr(label)}')"
-                       class="w-4 h-4 rounded-md accent-terracotta-500 cursor-pointer" />
-                <span class="text-xs ${isChecked ? "line-through text-stone-400" : "text-espresso font-medium"}">
-                  ${escapeHtml(label)}
-                </span>
-                ${meta.count > 1 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-terracotta-50 text-terracotta-700">×${meta.count} dishes</span>` : ""}
-                ${inFridge && !isChecked ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-olive-50 text-olive-700">In Fridge</span>` : ""}
-              </label>
-              ${meta.source === "custom" ? `
-                <button type="button" onclick="removeCustomGrocery('${meta.customId}', '${escapeAttr(label)}')" class="text-stone-400 hover:text-red-500 text-xs px-1">✕</button>
-              ` : ""}
-            </div>
-          `;
-        }).join("");
-      }
+  function clearPin() { state.pinBuffer = ''; updatePinDots(); document.getElementById('pin-error').textContent = ''; }
+  function backspacePin() { state.pinBuffer = state.pinBuffer.slice(0, -1); updatePinDots(); }
+  function updatePinDots() {
+    const dots = document.getElementById('pin-dots').children;
+    for (let i = 0; i < 4; i++) {
+      dots[i].className = i < state.pinBuffer.length
+        ? 'w-3.5 h-3.5 rounded-full bg-[#C85A32] border-2 border-[#C85A32]'
+        : 'w-3.5 h-3.5 rounded-full border-2 border-[#D6D3D1]';
     }
+  }
 
-    // -------------------------------------------------------------------------
-    // 7. TAB 3: FRIDGE / PANTRY MATCHER
-    // -------------------------------------------------------------------------
-    window.toggleFridgeIngredient = function(ing) {
-      const idx = appState.fridgeIngredients.indexOf(ing);
-      if (idx >= 0) {
-        appState.fridgeIngredients.splice(idx, 1);
-      } else {
-        appState.fridgeIngredients.push(ing);
-      }
-      persistState();
-      renderFridgeTab();
-    };
+  function lockApp() {
+    closeSettings();
+    state.pinBuffer = '';
+    updatePinDots();
+    document.getElementById('main-app').classList.add('hidden');
+    document.getElementById('lock-screen').classList.remove('hidden');
+  }
 
-    window.selectPantryBasics = function() {
-      const merged = new Set([...appState.fridgeIngredients, ...PANTRY_BASICS]);
-      appState.fridgeIngredients = Array.from(merged);
-      persistState();
-      renderFridgeTab();
-      showToast("Added 9 common sauces & aromatics to your pantry");
-    };
+  function switchUserQuick() {
+    state.currentUser = state.currentUser === 'A' ? 'B' : 'A';
+    saveLocal();
+    refreshAllUI();
+  }
 
-    window.clearFridgeSelection = function() {
-      appState.fridgeIngredients = [];
-      persistState();
-      renderFridgeTab();
-    };
+  // Navigation
+  function switchTab(tab) {
+    ['menu', 'queue', 'fridge', 'add'].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      const nav = document.getElementById(`nav-${t}`);
+      nav.className = t === tab
+        ? 'relative flex flex-col items-center text-[#C85A32] font-semibold'
+        : 'relative flex flex-col items-center text-[#78716C]';
+    });
+    if (tab === 'queue') renderQueueAndGroceries();
+    if (tab === 'fridge') { renderFridgeChips(); renderFridgeMatches(); }
+    if (tab === 'add') renderFormIngredients();
+  }
 
-    window.addMissingToShoppingList = function(missingItems) {
-      let addedCount = 0;
-      missingItems.forEach((item) => {
-        const alreadyCustom = appState.customGroceries.some((g) => g.label === item);
-        if (!alreadyCustom) {
-          appState.customGroceries.push({ id: "groc-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), label: item });
-          addedCount++;
-        }
-      });
-      persistState();
-      showToast(`Added ${addedCount} missing item${addedCount === 1 ? "" : "s"} to Shopping List!`);
-    };
+  // Menu Rendering
+  function renderCategories() {
+    const cats = ['All', 'Braised', 'Stir-Fry', 'Soup', 'Seared/Fried', 'Quick', 'High-Protein'];
+    document.getElementById('category-pills').innerHTML = cats.map(c => `
+      <button onclick="setCategory('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+        state.activeCategory === c ? 'bg-[#292524] text-white' : 'bg-white text-[#57534E] border border-[#E7E5E4]'
+      }">${c}</button>
+    `).join('');
+  }
 
-    window.renderFridgeChecklist = function() {
-      const search = document.getElementById("fridge-search").value.trim().toLowerCase();
-      const selectedSet = new Set(appState.fridgeIngredients);
-      document.getElementById("fridge-selected-count").textContent = `${selectedSet.size} selected`;
+  function setCategory(cat) { state.activeCategory = cat; renderCategories(); renderMenu(); }
 
-      // Include any custom dish ingredients that aren't in the default groups
-      const knownSet = new Set(INGREDIENT_GROUPS.flatMap((g) => g.items));
-      const extraDishIngs = [];
-      appState.dishes.forEach((d) => {
-        (d.ingredients || []).forEach((ing) => {
-          if (!knownSet.has(ing) && !extraDishIngs.includes(ing)) {
-            extraDishIngs.push(ing);
-          }
-        });
-      });
-
-      const groupsToRender = [...INGREDIENT_GROUPS];
-      if (extraDishIngs.length > 0) {
-        groupsToRender.push({ group: "Custom Dish Ingredients", items: extraDishIngs });
-      }
-
-      const container = document.getElementById("fridge-checklist-groups");
-      container.innerHTML = groupsToRender.map((grp) => {
-        const matchingItems = grp.items.filter((i) => !search || i.toLowerCase().includes(search));
-        if (matchingItems.length === 0) return "";
-        return `
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">${grp.group}</p>
-            <div class="flex flex-wrap gap-1.5">
-              ${matchingItems.map((ing) => {
-                const isSelected = selectedSet.has(ing);
-                return `
-                  <button type="button" onclick="toggleFridgeIngredient('${escapeAttr(ing)}')"
-                    class="text-xs px-2.5 py-1.5 rounded-xl border font-medium transition ${
-                      isSelected
-                        ? "bg-olive-600 text-white border-olive-600 shadow-2xs"
-                        : "bg-cream text-stone-700 border-stone-200 hover:border-stone-300"
-                    }">
-                    ${isSelected ? "✓ " : ""}${escapeHtml(ing)}
-                  </button>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      }).join("");
-    };
-
-    function renderFridgeTab() {
-      renderFridgeChecklist();
-
-      const selectedSet = new Set(appState.fridgeIngredients);
-      const readyDishes = [];
-      const almostDishes = [];
-
-      appState.dishes.forEach((dish) => {
-        const reqs = dish.ingredients || [];
-        if (reqs.length === 0) return;
-        const missing = reqs.filter((r) => !selectedSet.has(r));
-
-        if (missing.length === 0) {
-          readyDishes.push(dish);
-        } else if (missing.length <= 2 && selectedSet.size > 0) {
-          almostDishes.push({ dish, missing });
-        }
-      });
-
-      // Sort almostDishes by fewest missing first
-      almostDishes.sort((a, b) => a.missing.length - b.missing.length);
-
-      document.getElementById("ready-count").textContent = readyDishes.length;
-      document.getElementById("almost-count").textContent = almostDishes.length;
-
-      const readyEl = document.getElementById("fridge-ready-list");
-      readyEl.innerHTML = readyDishes.length === 0
-        ? `<p class="text-xs text-stone-400 bg-white rounded-2xl p-4 border border-stone-200">Select ingredients above (try "+ Select Pantry Basics" + a protein) to unlock 100% ready dishes.</p>`
-        : readyDishes.map((d) => `
-          <div class="bg-white rounded-2xl p-3.5 border border-olive-200 shadow-2xs flex items-center justify-between gap-3">
-            <div>
-              <span class="text-[10px] font-bold uppercase text-olive-700 bg-olive-50 px-2 py-0.5 rounded-full">All ${d.ingredients.length} ingredients ready</span>
-              <h4 class="font-serif text-base font-bold text-espresso mt-1">${escapeHtml(d.enName)}</h4>
-              <p class="text-xs text-stone-500">${escapeHtml(d.viName || "")}</p>
-            </div>
-            <button type="button" onclick="openOrderModal('${d.id}')"
-                    class="px-3.5 py-2 rounded-xl bg-olive-600 hover:bg-olive-700 text-white text-xs font-semibold shrink-0 transition">
-              Order Now
-            </button>
-          </div>
-        `).join("");
-
-      const almostEl = document.getElementById("fridge-almost-list");
-      almostEl.innerHTML = almostDishes.length === 0
-        ? `<p class="text-xs text-stone-400 bg-white rounded-2xl p-4 border border-stone-200">No dishes missing just 1–2 items yet.</p>`
-        : almostDishes.map(({ dish, missing }) => `
-          <div class="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-2xs space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h4 class="font-serif text-base font-bold text-espresso">${escapeHtml(dish.enName)}</h4>
-                <p class="text-xs text-stone-500">${escapeHtml(dish.viName || "")}</p>
-              </div>
-              <button type="button" onclick="openOrderModal('${dish.id}')"
-                      class="px-3 py-1.5 rounded-xl bg-terracotta-50 text-terracotta-700 border border-terracotta-200 text-xs font-semibold shrink-0">
-                Order
-              </button>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[11px] font-semibold text-amber-800">Missing:</span>
-              ${missing.map((m) => `
-                <span class="text-[11px] px-2 py-0.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-medium">
-                  ${escapeHtml(m)}
-                </span>
-              `).join("")}
-            </div>
-
-            <button type="button" onclick='addMissingToShoppingList(${JSON.stringify(missing)})'
-                    class="w-full py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition">
-              + Add Missing (${missing.length}) to Shopping List
-            </button>
-          </div>
-        `).join("");
-    }
-
-    // -------------------------------------------------------------------------
-    // 8. TAB 4: ADD / EDIT DISHES
-    // -------------------------------------------------------------------------
-    function populateIngredientDatalist() {
-      const datalist = document.getElementById("standardized-ingredients-datalist");
-      const allStandard = INGREDIENT_GROUPS.flatMap((g) => g.items);
-      datalist.innerHTML = allStandard.map((item) => `<option value="${escapeAttr(item)}"></option>`).join("");
-    }
-
-    function renderFormTagSelector() {
-      const container = document.getElementById("dish-tag-selector");
-      container.innerHTML = ALL_TAGS.map((tag) => {
-        const active = formSelectedTags.has(tag);
-        return `
-          <button type="button" onclick="toggleFormTag('${tag}')"
-            class="text-[11px] px-2.5 py-1 rounded-lg border font-medium transition ${
-              active ? "bg-terracotta-500 text-white border-terracotta-500" : "bg-cream text-stone-600 border-stone-200"
-            }">
-            ${tag}
-          </button>
-        `;
-      }).join("");
-    }
-
-    window.toggleFormTag = function(tag) {
-      if (formSelectedTags.has(tag)) {
-        formSelectedTags.delete(tag);
-      } else {
-        formSelectedTags.add(tag);
-      }
-      renderFormTagSelector();
-    };
-
-    function renderFormIngredients() {
-      const container = document.getElementById("selected-dish-ingredients");
-      if (formSelectedIngredients.length === 0) {
-        container.innerHTML = `<span class="text-xs text-stone-400">No ingredients added yet...</span>`;
-        return;
-      }
-      container.innerHTML = formSelectedIngredients.map((ing, idx) => `
-        <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-espresso">
-          ${escapeHtml(ing)}
-          <button type="button" onclick="removeFormIngredient(${idx})" class="text-stone-400 hover:text-red-500 font-bold ml-1">✕</button>
-        </span>
-      `).join("");
-    }
-
-    window.addIngredientToForm = function() {
-      const input = document.getElementById("ingredient-picker-input");
-      const val = input.value.trim();
-      if (!val) return;
-      if (!formSelectedIngredients.includes(val)) {
-        formSelectedIngredients.push(val);
-        renderFormIngredients();
-      }
-      input.value = "";
-    };
-
-    window.removeFormIngredient = function(idx) {
-      formSelectedIngredients.splice(idx, 1);
-      renderFormIngredients();
-    };
-
-    window.editExistingDish = function(dishId) {
-      const dish = appState.dishes.find((d) => d.id === dishId);
-      if (!dish) return;
-
-      document.getElementById("edit-dish-id").value = dish.id;
-      document.getElementById("dish-en-name").value = dish.enName;
-      document.getElementById("dish-vi-name").value = dish.viName || "";
-      document.getElementById("dish-prep-time").value = dish.prepTime || 20;
-      document.getElementById("dish-steps").value = dish.steps || "";
-
-      formSelectedTags = new Set(dish.tags || []);
-      formSelectedIngredients = [...(dish.ingredients || [])];
-
-      document.getElementById("dish-form-title").textContent = "Edit Dish";
-      document.getElementById("save-dish-submit-btn").textContent = "Update Dish";
-      document.getElementById("cancel-edit-dish-btn").classList.remove("hidden");
-
-      renderFormTagSelector();
-      renderFormIngredients();
-      document.getElementById("tab-manage").scrollIntoView({ behavior: "smooth" });
-    };
-
-    window.resetDishForm = function() {
-      document.getElementById("edit-dish-id").value = "";
-      document.getElementById("dish-en-name").value = "";
-      document.getElementById("dish-vi-name").value = "";
-      document.getElementById("dish-prep-time").value = 25;
-      document.getElementById("dish-steps").value = "";
-      formSelectedTags = new Set(["Quick"]);
-      formSelectedIngredients = [];
-
-      document.getElementById("dish-form-title").textContent = "Add a New Dish";
-      document.getElementById("save-dish-submit-btn").textContent = "Save Dish to Menu";
-      document.getElementById("cancel-edit-dish-btn").classList.add("hidden");
-
-      renderFormTagSelector();
-      renderFormIngredients();
-    };
-
-    window.saveDishForm = function(e) {
-      e.preventDefault();
-      const enName = document.getElementById("dish-en-name").value.trim();
-      if (!enName) return;
-
-      if (formSelectedIngredients.length === 0) {
-        showToast("Please add at least 1 ingredient first!");
-        return;
-      }
-
-      const editId = document.getElementById("edit-dish-id").value;
-      const dishPayload = {
-        id: editId || "dish-" + Date.now(),
-        enName,
-        viName: document.getElementById("dish-vi-name").value.trim(),
-        prepTime: parseInt(document.getElementById("dish-prep-time").value, 10) || 20,
-        tags: formSelectedTags.size > 0 ? Array.from(formSelectedTags) : ["Quick"],
-        ingredients: [...formSelectedIngredients],
-        steps: document.getElementById("dish-steps").value.trim()
-      };
-
-      if (editId) {
-        const idx = appState.dishes.findIndex((d) => d.id === editId);
-        if (idx >= 0) appState.dishes[idx] = dishPayload;
-        showToast(`Updated "${dishPayload.enName}"!`);
-      } else {
-        appState.dishes.unshift(dishPayload);
-        showToast(`Added "${dishPayload.enName}" to Menu!`);
-      }
-
-      persistState();
-      resetDishForm();
-      renderManageTab();
-    };
-
-    window.deleteDishById = function(dishId) {
-      const dish = appState.dishes.find((d) => d.id === dishId);
-      if (!dish) return;
-      openConfirmModal(
-        "Delete Dish?",
-        `Remove "${dish.enName}" from your shared menu?`,
-        () => {
-          appState.dishes = appState.dishes.filter((d) => d.id !== dishId);
-          persistState();
-          renderManageTab();
-          showToast("Dish removed from menu");
-        }
-      );
-    };
-
-    function renderManageTab() {
-      populateIngredientDatalist();
-      renderFormTagSelector();
-      renderFormIngredients();
-
-      document.getElementById("manage-dish-count").textContent = appState.dishes.length;
-      const listEl = document.getElementById("manage-dish-list");
-      listEl.innerHTML = appState.dishes.map((d) => `
-        <div class="bg-white rounded-2xl p-3 border border-stone-200 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="font-semibold text-xs text-espresso truncate">${escapeHtml(d.enName)}</p>
-            <p class="text-[11px] text-stone-500 truncate">${escapeHtml(d.viName || "")} • ${d.ingredients.length} items</p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="editExistingDish('${d.id}')"
-                    class="px-2.5 py-1 rounded-lg bg-cream hover:bg-sand text-espresso text-xs font-medium border border-stone-200">
-              Edit
-            </button>
-            <button type="button" onclick="deleteDishById('${d.id}')"
-                    class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium">
-              Delete
-            </button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    // -------------------------------------------------------------------------
-    // 9. SETTINGS & CONFIRMATION MODALS
-    // -------------------------------------------------------------------------
-    window.openSettingsModal = function() {
-      document.getElementById("settings-name-a").value = appState.partnerAName;
-      document.getElementById("settings-name-b").value = appState.partnerBName;
-      document.getElementById("settings-new-pin").value = appState.pin;
-      document.getElementById("settings-modal").classList.remove("hidden");
-    };
-
-    window.closeSettingsModal = function() {
-      document.getElementById("settings-modal").classList.add("hidden");
-    };
-
-    window.saveSettingsModal = function() {
-      const nameA = document.getElementById("settings-name-a").value.trim() || "Person A";
-      const nameB = document.getElementById("settings-name-b").value.trim() || "Person B";
-      const newPin = document.getElementById("settings-new-pin").value.trim();
-
-      if (!/^\d{4}$/.test(newPin)) {
-        showToast("PIN must be exactly 4 digits!");
-        return;
-      }
-
-      appState.partnerAName = nameA;
-      appState.partnerBName = nameB;
-      appState.pin = newPin;
-
-      syncNamesToUI();
-      persistState();
-      closeSettingsModal();
-      showToast("Saved partner names & PIN!");
-    };
-
-    window.confirmResetDefaultDishes = function() {
-      closeSettingsModal();
-      openConfirmModal(
-        "Restore 25 Default Dishes?",
-        "This will restore the original 25 Vietnamese dishes while keeping your custom dishes.",
-        () => {
-          const existingIds = new Set(appState.dishes.map((d) => d.id));
-          DEFAULT_DISHES.forEach((def) => {
-            if (!existingIds.has(def.id)) {
-              appState.dishes.push({ ...def });
-            }
-          });
-          persistState();
-          refreshAllViews();
-          showToast("Restored 25 default Vietnamese dishes!");
-        }
-      );
-    };
-
-    let confirmCallback = null;
-    function openConfirmModal(title, desc, onYes) {
-      document.getElementById("confirm-modal-title").textContent = title;
-      document.getElementById("confirm-modal-desc").textContent = desc;
-      confirmCallback = onYes;
-      document.getElementById("confirm-modal").classList.remove("hidden");
-    }
-
-    window.closeConfirmModal = function() {
-      document.getElementById("confirm-modal").classList.add("hidden");
-      confirmCallback = null;
-    };
-
-    document.getElementById("confirm-modal-yes-btn").addEventListener("click", () => {
-      if (confirmCallback) confirmCallback();
-      closeConfirmModal();
+  function renderMenu() {
+    const q = document.getElementById('menu-search').value.toLowerCase();
+    const filtered = state.dishes.filter(d => {
+      const matchCat = state.activeCategory === 'All' || d.category === state.activeCategory;
+      const matchQ = !q || d.name.toLowerCase().includes(q) || d.ingredients.some(i => i.toLowerCase().includes(q));
+      return matchCat && matchQ;
     });
 
-    // -------------------------------------------------------------------------
-    // 10. SECURITY ESCAPING & BOOTSTRAP
-    // -------------------------------------------------------------------------
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    document.getElementById('menu-list').innerHTML = filtered.map(d => `
+      <div class="bg-white rounded-2xl p-4 border border-[#E7E5E4] shadow-sm">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#FDECE6] text-[#C85A32]">${d.category}</span>
+              <span class="text-[11px] text-[#78716C]">⏱ ${d.time}</span>
+            </div>
+            <h3 class="font-bold text-base text-[#1C1917] leading-snug">${d.name}</h3>
+          </div>
+          <button onclick="editDish('${d.id}')" class="text-xs text-[#A8A29E] hover:text-[#1C1917] px-1.5 py-0.5">Edit</button>
+        </div>
+        <div class="flex flex-wrap gap-1 my-2.5">
+          ${d.ingredients.map(i => `<span class="text-[11px] bg-[#FAF6F0] text-[#57534E] px-2 py-0.5 rounded-md border border-[#F5F5F4]">${i}</span>`).join('')}
+        </div>
+        ${d.steps ? `<p class="text-xs text-[#78716C] mb-3 leading-relaxed">${d.steps}</p>` : ''}
+        <button onclick="openOrderModal('${d.id}')" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white text-xs font-semibold py-2.5 rounded-xl transition">
+          Order This Dish
+        </button>
+      </div>
+    `).join('') || `<p class="text-center text-xs text-[#78716C] py-8">No dishes match your filter.</p>`;
+  }
+
+  // Order Modal
+  function openOrderModal(dishId) {
+    const dish = state.dishes.find(d => d.id === dishId);
+    if (!dish) return;
+    state.modalDishId = dishId;
+    document.getElementById('modal-dish-name').textContent = dish.name;
+    document.getElementById('order-note-input').value = '';
+    selectSlot('Lunch');
+    selectPortions(2);
+    document.getElementById('order-modal').classList.remove('hidden');
+  }
+
+  function closeOrderModal() { document.getElementById('order-modal').classList.add('hidden'); }
+
+  function selectSlot(slot) {
+    state.modalSlot = slot;
+    document.querySelectorAll('.slot-btn').forEach(btn => {
+      const active = btn.textContent.includes(slot.split(' ')[0]);
+      btn.className = active
+        ? 'slot-btn py-2 px-2 rounded-xl text-xs font-semibold border border-[#C85A32] bg-[#FDECE6] text-[#C85A32]'
+        : 'slot-btn py-2 px-2 rounded-xl text-xs font-semibold border border-[#E7E5E4] text-[#57534E]';
+    });
+  }
+
+  function selectPortions(n) {
+    state.modalPortions = n;
+    [1, 2].forEach(i => {
+      document.getElementById(`portion-${i}`).className = i === n
+        ? 'py-2 rounded-xl text-xs font-semibold border border-[#C85A32] bg-[#FDECE6] text-[#C85A32]'
+        : 'py-2 rounded-xl text-xs font-semibold border border-[#E7E5E4] text-[#57534E]';
+    });
+  }
+
+  function confirmOrder() {
+    const dish = state.dishes.find(d => d.id === state.modalDishId);
+    if (!dish) return;
+    state.orders.unshift({
+      id: 'ord_' + Date.now(),
+      dishId: dish.id,
+      dishName: dish.name,
+      ingredients: dish.ingredients,
+      orderedBy: state.names[state.currentUser],
+      slot: state.modalSlot,
+      portions: state.modalPortions,
+      note: document.getElementById('order-note-input').value.trim(),
+      status: 'Queued',
+      createdAt: Date.now()
+    });
+    closeOrderModal();
+    syncToCloud();
+    refreshAllUI();
+    switchTab('queue');
+  }
+
+  // Queue & Groceries
+  function renderQueueAndGroceries() {
+    const activeOrders = state.orders.filter(o => o.status !== 'Done');
+    const badge = document.getElementById('queue-badge');
+    if (activeOrders.length > 0) {
+      badge.textContent = activeOrders.length;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
     }
 
-    function escapeAttr(str) {
-      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    document.getElementById('orders-list').innerHTML = state.orders.map(o => `
+      <div class="bg-white rounded-2xl p-3.5 border border-[#E7E5E4] shadow-sm flex flex-col gap-2">
+        <div class="flex justify-between items-start">
+          <div>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FAF6F0] text-[#78716C]">${o.slot} • ${o.portions}x</span>
+            <h4 class="font-bold text-sm text-[#1C1917] mt-1">${o.dishName}</h4>
+            <p class="text-[11px] text-[#78716C]">Ordered by <strong class="text-[#292524]">${o.orderedBy}</strong></p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+            o.status === 'Cooking' ? 'bg-amber-100 text-amber-800' :
+            o.status === 'Done' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#FDECE6] text-[#C85A32]'
+          }">${o.status}</span>
+        </div>
+        ${o.note ? `<p class="text-xs bg-[#FAF6F0] text-[#57534E] px-2.5 py-1.5 rounded-lg italic">"${o.note}"</p>` : ''}
+        <div class="flex gap-2 pt-1">
+          <button onclick="setOrderStatus('${o.id}', 'Cooking')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Cooking</button>
+          <button onclick="setOrderStatus('${o.id}', 'Done')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Mark Done</button>
+        </div>
+      </div>
+    `).join('') || `<p class="text-center text-xs text-[#78716C] bg-white rounded-2xl p-6 border border-[#E7E5E4]">No orders in the queue yet. Pick a dish from the Menu!</p>`;
+
+    // Aggregate groceries from active orders + custom items
+    const itemMap = new Map();
+    activeOrders.forEach(o => {
+      (o.ingredients || []).forEach(ing => {
+        itemMap.set(ing, (itemMap.get(ing) || 0) + 1);
+      });
+    });
+    state.customGroceries.forEach(item => {
+      if (!itemMap.has(item)) itemMap.set(item, 0);
+    });
+
+    const items = Array.from(itemMap.entries());
+    document.getElementById('grocery-list').innerHTML = items.map(([name, count]) => {
+      const checked = !!state.checkedGroceries[name];
+      return `
+        <label class="flex items-center justify-between py-2.5 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleGrocery('${name.replace(/'/g, "\\'")}')"
+              class="w-4 h-4 accent-[#C85A32] rounded" />
+            <span class="text-xs ${checked ? 'line-through text-[#A8A29E]' : 'text-[#1C1917] font-medium'}">${name}</span>
+          </div>
+          ${count > 1 ? `<span class="text-[10px] bg-[#FAF6F0] text-[#78716C] px-2 py-0.5 rounded-full">x${count} dishes</span>` : ''}
+        </label>
+      `;
+    }).join('') || `<p class="text-xs text-[#A8A29E] py-3 text-center">Grocery list is empty.</p>`;
+  }
+
+  function setOrderStatus(id, status) {
+    const ord = state.orders.find(o => o.id === id);
+    if (ord) ord.status = status;
+    syncToCloud();
+    renderQueueAndGroceries();
+  }
+
+  function clearCompletedOrders() {
+    state.orders = state.orders.filter(o => o.status !== 'Done');
+    syncToCloud();
+    renderQueueAndGroceries();
+  }
+
+  function toggleGrocery(name) {
+    state.checkedGroceries[name] = !state.checkedGroceries[name];
+    syncToCloud();
+    renderQueueAndGroceries();
+  }
+
+  function addCustomGrocery() {
+    const inp = document.getElementById('custom-grocery-input');
+    const val = inp.value.trim();
+    if (!val) return;
+    if (!state.customGroceries.includes(val)) state.customGroceries.push(val);
+    inp.value = '';
+    syncToCloud();
+    renderQueueAndGroceries();
+  }
+
+  function clearCheckedGroceries() {
+    state.customGroceries = state.customGroceries.filter(i => !state.checkedGroceries[i]);
+    state.checkedGroceries = {};
+    syncToCloud();
+    renderQueueAndGroceries();
+  }
+
+  // Fridge Matcher
+  function getAllIngredients() {
+    const set = new Set(STANDARD_INGREDIENTS);
+    state.dishes.forEach(d => d.ingredients.forEach(i => set.add(i)));
+    return Array.from(set);
+  }
+
+  function renderFridgeChips() {
+    const q = document.getElementById('fridge-search').value.toLowerCase();
+    const list = getAllIngredients().filter(i => !q || i.toLowerCase().includes(q));
+    document.getElementById('fridge-chips').innerHTML = list.map(ing => {
+      const sel = state.selectedFridge.includes(ing);
+      return `<button onclick="toggleFridgeIng('${ing.replace(/'/g, "\\'")}')" class="text-[11px] px-2.5 py-1 rounded-full border transition ${
+        sel ? 'bg-[#C85A32] text-white border-[#C85A32] font-semibold' : 'bg-[#FAF6F0] text-[#57534E] border-[#E7E5E4]'
+      }">${ing}</button>`;
+    }).join('');
+    document.getElementById('selected-ing-count').textContent = `${state.selectedFridge.length} ingredients selected`;
+  }
+
+  function toggleFridgeIng(ing) {
+    if (state.selectedFridge.includes(ing)) {
+      state.selectedFridge = state.selectedFridge.filter(i => i !== ing);
+    } else {
+      state.selectedFridge.push(ing);
+    }
+    saveLocal();
+    renderFridgeChips();
+    renderFridgeMatches();
+  }
+
+  function selectPantryBasics() {
+    PANTRY_BASICS.forEach(b => { if (!state.selectedFridge.includes(b)) state.selectedFridge.push(b); });
+    saveLocal();
+    renderFridgeChips();
+    renderFridgeMatches();
+  }
+
+  function clearFridgeSelection() {
+    state.selectedFridge = [];
+    saveLocal();
+    renderFridgeChips();
+    renderFridgeMatches();
+  }
+
+  function renderFridgeMatches() {
+    if (!state.selectedFridge.length) {
+      document.getElementById('fridge-results').innerHTML = `<p class="text-center text-xs text-[#78716C] py-6">Select ingredients above to match recipes.</p>`;
+      return;
     }
 
-    function refreshAllViews() {
-      syncNamesToUI();
-      renderFilterPills();
-      renderMenu();
-      renderQueueAndGroceries();
-      updateQueueBadge();
-      if (activeTab === "fridge") renderFridgeTab();
-      if (activeTab === "manage") renderManageTab();
+    const ready = [];
+    const almost = [];
+    state.dishes.forEach(d => {
+      const missing = d.ingredients.filter(i => !state.selectedFridge.includes(i));
+      if (missing.length === 0) ready.push(d);
+      else if (missing.length <= 2) almost.push({ dish: d, missing });
+    });
+
+    let html = '';
+    if (ready.length) {
+      html += `<div><h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">✅ 100% Ready to Cook (${ready.length})</h3><div class="space-y-2">` +
+        ready.map(d => `
+          <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 flex justify-between items-center">
+            <div>
+              <h4 class="font-bold text-sm text-[#1C1917]">${d.name}</h4>
+              <p class="text-[11px] text-[#78716C]">⏱ ${d.time} • All ingredients ready</p>
+            </div>
+            <button onclick="openOrderModal('${d.id}')" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">Order</button>
+          </div>
+        `).join('') + `</div></div>`;
     }
 
-    // Boot App
-    loadLocalState();
-    selectGateProfile("A");
-    refreshAllViews();
-    initFirebaseSync();
-  </script>
+    if (almost.length) {
+      html += `<div><h3 class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">🛒 Missing 1–2 Ingredients (${almost.length})</h3><div class="space-y-2">` +
+        almost.map(({ dish, missing }) => `
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E7E5E4] space-y-2">
+            <div class="flex justify-between items-start">
+              <h4 class="font-bold text-sm text-[#1C1917]">${dish.name}</h4>
+              <button onclick="openOrderModal('${dish.id}')" class="text-xs text-[#C85A32] font-semibold">Order</button>
+            </div>
+            <p class="text-[11px] text-amber-800">Missing: <strong>${missing.join(', ')}</strong></p>
+            <button onclick='addMissingToGroceries(${JSON.stringify(missing)})' class="text-[11px] font-semibold bg-[#FAF6F0] text-[#292524] px-2.5 py-1 rounded-lg border border-[#E7E5E4]">
+              + Add missing to Bách Hóa Xanh list
+            </button>
+          </div>
+        `).join('') + `</div></div>`;
+    }
+
+    document.getElementById('fridge-results').innerHTML = html || `<p class="text-center text-xs text-[#78716C] py-6">No exact matches yet—try adding Pantry Basics!</p>`;
+  }
+
+  function addMissingToGroceries(items) {
+    items.forEach(i => { if (!state.customGroceries.includes(i)) state.customGroceries.push(i); });
+    syncToCloud();
+    alert('Added missing items to your Bách Hóa Xanh grocery list!');
+  }
+
+  // Add / Edit Dish
+  function renderFormIngredients() {
+    document.getElementById('form-ing-chips').innerHTML = getAllIngredients().map(ing => {
+      const sel = state.formSelectedIngs.includes(ing);
+      return `<button type="button" onclick="toggleFormIng('${ing.replace(/'/g, "\\'")}')" class="text-[11px] px-2.5 py-1 rounded-full border ${
+        sel ? 'bg-[#292524] text-white border-[#292524]' : 'bg-white text-[#57534E] border-[#E7E5E4]'
+      }">${ing}</button>`;
+    }).join('');
+  }
+
+  function toggleFormIng(ing) {
+    if (state.formSelectedIngs.includes(ing)) {
+      state.formSelectedIngs = state.formSelectedIngs.filter(i => i !== ing);
+    } else {
+      state.formSelectedIngs.push(ing);
+    }
+    renderFormIngredients();
+  }
+
+  function addCustomIngredientTag() {
+    const inp = document.getElementById('new-custom-ing');
+    const val = inp.value.trim();
+    if (!val) return;
+    if (!state.formSelectedIngs.includes(val)) state.formSelectedIngs.push(val);
+    inp.value = '';
+    renderFormIngredients();
+  }
+
+  function editDish(id) {
+    const d = state.dishes.find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('form-dish-title').textContent = 'Edit Dish';
+    document.getElementById('cancel-edit-btn').classList.remove('hidden');
+    document.getElementById('edit-dish-id').value = d.id;
+    document.getElementById('dish-name-input').value = d.name;
+    document.getElementById('dish-cat-input').value = d.category;
+    document.getElementById('dish-time-input').value = d.time;
+    document.getElementById('dish-steps-input').value = d.steps || '';
+    state.formSelectedIngs = [...d.ingredients];
+    switchTab('add');
+  }
+
+  function resetDishForm() {
+    document.getElementById('form-dish-title').textContent = 'Add New Dish';
+    document.getElementById('cancel-edit-btn').classList.add('hidden');
+    document.getElementById('edit-dish-id').value = '';
+    document.getElementById('dish-name-input').value = '';
+    document.getElementById('dish-time-input').value = '20 mins';
+    document.getElementById('dish-steps-input').value = '';
+    state.formSelectedIngs = [];
+    renderFormIngredients();
+  }
+
+  function saveDish() {
+    const name = document.getElementById('dish-name-input').value.trim();
+    if (!name || !state.formSelectedIngs.length) {
+      alert('Please enter a dish name and select at least one ingredient.');
+      return;
+    }
+    const editId = document.getElementById('edit-dish-id').value;
+    const payload = {
+      id: editId || 'dish_' + Date.now(),
+      name,
+      category: document.getElementById('dish-cat-input').value,
+      time: document.getElementById('dish-time-input').value.trim() || '20 mins',
+      ingredients: [...state.formSelectedIngs],
+      steps: document.getElementById('dish-steps-input').value.trim()
+    };
+
+    if (editId) {
+      const idx = state.dishes.findIndex(d => d.id === editId);
+      if (idx !== -1) state.dishes[idx] = payload;
+    } else {
+      state.dishes.unshift(payload);
+    }
+
+    resetDishForm();
+    syncToCloud();
+    refreshAllUI();
+    switchTab('menu');
+  }
+
+  // Settings Modal
+  function openSettings() {
+    document.getElementById('set-name-A').value = state.names.A;
+    document.getElementById('set-name-B').value = state.names.B;
+    document.getElementById('set-pin').value = state.pin;
+    document.getElementById('set-room').value = state.roomId;
+    document.getElementById('set-firebase').value = state.firebaseConfig ? JSON.stringify(state.firebaseConfig, null, 2) : '';
+    document.getElementById('settings-modal').classList.remove('hidden');
+  }
+
+  function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
+
+  function saveSettings() {
+    state.names.A = document.getElementById('set-name-A').value.trim() || 'Person A';
+    state.names.B = document.getElementById('set-name-B').value.trim() || 'Person B';
+    const newPin = document.getElementById('set-pin').value.trim();
+    if (/^\d{4}$/.test(newPin)) state.pin = newPin;
+    state.roomId = document.getElementById('set-room').value.trim() || 'our-kitchen-room';
+
+    const rawFb = document.getElementById('set-firebase').value.trim();
+    if (rawFb) {
+      try {
+        state.firebaseConfig = JSON.parse(rawFb);
+      } catch (e) {
+        alert('Invalid Firebase JSON format.');
+        return;
+      }
+    }
+    closeSettings();
+    initFirebase();
+    syncToCloud();
+    refreshAllUI();
+  }
+
+  function refreshAllUI() {
+    document.getElementById('input-name-A').value = state.names.A;
+    document.getElementById('input-name-B').value = state.names.B;
+    document.getElementById('header-user-name').textContent = state.names[state.currentUser];
+    selectProfile(state.currentUser);
+    renderCategories();
+    renderMenu();
+    renderQueueAndGroceries();
+  }
+
+  // Boot
+  refreshAllUI();
+  initFirebase();
+</script>
 </body>
 </html>
