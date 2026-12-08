@@ -2,8 +2,8 @@ window.KITCHEN_CONFIG = {
   pin: "2509",
   roomId: "our-kitchen-room",
   defaultNames: {
-    A: "Person A",
-    B: "Person B"
+    A: "Huy",
+    B: "Ân"
   },
   firebaseConfig: {
     apiKey: "AIzaSyChaiawFV0pWUUOlcJDulm9Rz9quV9v7wo",
