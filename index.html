@@ -26,7 +26,7 @@
 </head>
 <body class="min-h-screen bg-[#FAF6F0] text-[#292524]">
 
-  <!-- LOCK SCREEN (Centered card on Tablet/Desktop, full-screen on Phone) -->
+  <!-- LOCK SCREEN -->
   <div id="lock-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-8 bg-[#EAE3D9]">
     <div class="w-full max-w-md bg-[#FAF6F0] rounded-3xl shadow-xl border border-[#E7E5E4] p-6 sm:p-8 flex flex-col justify-between">
       <div class="text-center">
@@ -119,7 +119,7 @@
             📖 Menu & Order
           </button>
           <button onclick="switchTab('queue')" id="top-nav-queue" class="relative px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:bg-[#FAF6F0] transition flex items-center gap-1.5">
-            <span>🍳 Queue & History</span>
+            <span>🍳 Queue & Groceries</span>
             <span id="top-queue-badge" class="hidden bg-[#C85A32] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
           </button>
           <button onclick="switchTab('fridge')" id="top-nav-fridge" class="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:bg-[#FAF6F0] transition">
@@ -148,15 +148,22 @@
 
       <!-- TAB 1: MENU & ORDER -->
       <section id="tab-menu" class="space-y-4 sm:space-y-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="relative flex-1 max-w-xl">
-            <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search 40+ dishes or ingredients (e.g., Thịt kho, gà, tofu)..."
-              class="w-full bg-white rounded-2xl pl-10 pr-4 py-2.5 text-sm border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32] shadow-sm" />
-            <svg class="w-4 h-4 text-[#A8A29E] absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-1 max-w-2xl">
+            <div class="relative flex-1">
+              <input id="menu-search" type="text" oninput="renderMenu()" placeholder="Search 40+ dishes or ingredients..."
+                class="w-full bg-white rounded-2xl pl-10 pr-4 py-2.5 text-sm border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32] shadow-sm" />
+              <svg class="w-4 h-4 text-[#A8A29E] absolute left-3.5 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <!-- 1-Tap Randomizer Button -->
+            <button onclick="pickRandomDish()" class="shrink-0 bg-[#292524] hover:bg-[#C85A32] text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-sm transition flex items-center gap-1.5" title="Pick a random dish from the active category">
+              <span>🎲</span>
+              <span>Pick For Us</span>
+            </button>
           </div>
-          <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0"></div>
+          <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0"></div>
         </div>
 
         <div id="menu-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -167,7 +174,6 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- Left Column: Active Orders + Past Meals History (7 cols on Desktop) -->
           <div class="lg:col-span-7 space-y-6">
-            <!-- Active Orders -->
             <div class="space-y-3">
               <div class="flex items-center justify-between">
                 <h2 class="font-serif-display text-lg sm:text-xl font-bold text-[#1C1917]">Active Kitchen Orders</h2>
@@ -189,23 +195,53 @@
             </div>
           </div>
 
-          <!-- Right Column: Grocery List (5 cols on Desktop) -->
-          <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm lg:sticky lg:top-24">
-            <div class="flex items-center justify-between mb-3">
+          <!-- Right Column: Bách Hóa Xanh Grocery List & Budget Tracker (5 cols on Desktop) -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm lg:sticky lg:top-24 space-y-3.5">
+            <div class="flex items-center justify-between">
               <div>
-                <h3 class="font-serif-display text-base sm:text-lg font-bold text-[#1C1917]">Bách Hóa Xanh Grocery List</h3>
-                <p class="text-[11px] text-[#78716C]">Auto-combined from active orders + missing items</p>
+                <h3 class="font-serif-display text-base sm:text-lg font-bold text-[#1C1917]">Bách Hóa Xanh List</h3>
+                <p class="text-[11px] text-[#78716C]">Tap any price to adjust • Auto-summed in VND</p>
               </div>
               <button onclick="clearCheckedGroceries()" class="text-xs text-[#C85A32] font-semibold">Clear Checked</button>
             </div>
 
-            <div class="flex gap-2 mb-3">
-              <input id="custom-grocery-input" type="text" onkeydown="if(event.key==='Enter') addCustomGrocery()" placeholder="Add extra item (e.g., 10 eggs, scallions)..."
-                class="flex-1 bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
-              <button onclick="addCustomGrocery()" class="bg-[#292524] text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Add</button>
+            <!-- Budget Progress Bar Card -->
+            <div class="bg-[#FAF6F0] rounded-2xl p-3.5 border border-[#E7E5E4] space-y-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-[#78716C]">Estimated Basket Total</p>
+                  <div class="flex items-baseline gap-2">
+                    <span id="grocery-total-vnd" class="text-lg font-bold text-[#1C1917]">0đ</span>
+                    <span id="grocery-remaining-vnd" class="text-[11px] text-[#78716C]">(0đ left to buy)</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="setBudgetLimit(250000)" id="btn-budget-250" class="text-[10px] font-semibold px-2 py-1 rounded-lg border border-[#E7E5E4] bg-white text-[#57534E]">250k</button>
+                  <button onclick="setBudgetLimit(300000)" id="btn-budget-300" class="text-[10px] font-semibold px-2 py-1 rounded-lg border border-[#C85A32] bg-[#FDECE6] text-[#C85A32]">300k</button>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="w-full h-2.5 bg-[#E7E5E4] rounded-full overflow-hidden">
+                <div id="budget-progress-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+              </div>
+
+              <div class="flex justify-between items-center text-[11px]">
+                <span id="budget-status-text" class="font-medium text-emerald-700">Within meal-prep budget</span>
+                <span class="text-[#78716C]">Target: <strong id="budget-target-label">300,000đ</strong></span>
+              </div>
             </div>
 
-            <div id="grocery-list" class="divide-y divide-[#F5F5F4] max-h-[60vh] overflow-y-auto"></div>
+            <!-- Add Custom Grocery Item with Optional Price -->
+            <div class="flex gap-1.5">
+              <input id="custom-grocery-input" type="text" onkeydown="if(event.key==='Enter') addCustomGrocery()" placeholder="Item (e.g., Ức gà 500g)..."
+                class="flex-1 min-w-0 bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+              <input id="custom-grocery-price" type="number" step="1000" onkeydown="if(event.key==='Enter') addCustomGrocery()" placeholder="Price đ"
+                class="w-24 bg-[#FAF6F0] rounded-xl px-2.5 py-2 text-xs border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
+              <button onclick="addCustomGrocery()" class="bg-[#292524] text-white text-xs font-semibold px-3 py-2 rounded-xl shrink-0">Add</button>
+            </div>
+
+            <div id="grocery-list" class="divide-y divide-[#F5F5F4] max-h-[50vh] overflow-y-auto"></div>
           </div>
         </div>
       </section>
@@ -248,22 +284,27 @@
                 class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-xs font-semibold text-[#57534E] mb-1">Category</label>
-                <select id="dish-cat-input" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]">
+                <select id="dish-cat-input" class="w-full bg-[#FAF6F0] rounded-xl px-2.5 py-2 text-xs sm:text-sm border border-[#E7E5E4]">
                   <option value="Braised">Braised (Kho)</option>
                   <option value="Stir-Fry">Stir-Fry (Xào)</option>
                   <option value="Soup">Soup (Canh)</option>
-                  <option value="Seared/Fried">Seared / Fried (Chiên/Áp chảo)</option>
+                  <option value="Seared/Fried">Seared / Fried</option>
                   <option value="Quick">Quick (&lt;20m)</option>
                   <option value="High-Protein">High-Protein</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-[#57534E] mb-1">Prep & Cook Time</label>
-                <input id="dish-time-input" type="text" placeholder="e.g., 25 mins"
-                  class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
+                <label class="block text-xs font-semibold text-[#57534E] mb-1">Cook Time</label>
+                <input id="dish-time-input" type="text" placeholder="25 mins"
+                  class="w-full bg-[#FAF6F0] rounded-xl px-2.5 py-2 text-xs sm:text-sm border border-[#E7E5E4]" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#57534E] mb-1">Est. Price (VND)</label>
+                <input id="dish-price-input" type="number" step="1000" placeholder="Auto"
+                  class="w-full bg-[#FAF6F0] rounded-xl px-2.5 py-2 text-xs sm:text-sm border border-[#E7E5E4]" />
               </div>
             </div>
 
@@ -335,10 +376,13 @@
   <!-- ORDER MODAL -->
   <div id="order-modal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl">
-      <div class="flex justify-between items-start">
+      <div class="flex justify-between items-start gap-2">
         <div>
-          <p class="text-[11px] font-bold uppercase text-[#C85A32]">Place Kitchen Order</p>
-          <h3 id="modal-dish-name" class="font-serif-display text-xl font-bold text-[#1C1917]">Dish Name</h3>
+          <div class="flex items-center gap-2">
+            <p class="text-[11px] font-bold uppercase text-[#C85A32]">Place Kitchen Order</p>
+            <span id="modal-dish-est-price" class="text-[10px] font-semibold bg-[#FAF6F0] text-[#57534E] px-2 py-0.5 rounded-full border border-[#E7E5E4]">~0đ</span>
+          </div>
+          <h3 id="modal-dish-name" class="font-serif-display text-xl font-bold text-[#1C1917] mt-0.5">Dish Name</h3>
         </div>
         <button onclick="closeOrderModal()" class="text-[#78716C] text-xl font-bold">&times;</button>
       </div>
@@ -366,9 +410,14 @@
           class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-sm border border-[#E7E5E4]" />
       </div>
 
-      <button onclick="confirmOrder()" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white font-semibold py-3 rounded-xl shadow transition">
-        Send Order to Kitchen
-      </button>
+      <div class="flex gap-2">
+        <button type="button" onclick="pickRandomDish()" class="px-3.5 bg-[#FAF6F0] hover:bg-[#F3ECE2] text-[#1C1917] border border-[#E7E5E4] font-semibold py-3 rounded-xl text-xs shrink-0" title="Roll another random dish">
+          🎲 Reroll
+        </button>
+        <button onclick="confirmOrder()" class="flex-1 bg-[#C85A32] hover:bg-[#B04B27] text-white font-semibold py-3 rounded-xl shadow transition">
+          Send Order to Kitchen
+        </button>
+      </div>
     </div>
   </div>
 
@@ -391,20 +440,24 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-3 gap-2.5">
         <div>
-          <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Shared 4-Digit PIN</label>
+          <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Shared PIN</label>
           <input id="set-pin" type="text" maxlength="4" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Shared Room ID</label>
+          <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Room ID</label>
           <input id="set-room" type="text" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Budget (VND)</label>
+          <input id="set-budget" type="number" step="10000" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
         </div>
       </div>
 
       <div class="bg-[#FAF6F0] p-3 rounded-2xl border border-[#E7E5E4] space-y-2">
         <p class="text-[11px] font-bold text-[#1C1917]">Data Protection & Backup</p>
-        <p class="text-[11px] text-[#78716C]">Your dishes, orders, history, and groceries stay safely in Firebase & browser storage whenever you update GitHub files. You can also save a local backup file:</p>
+        <p class="text-[11px] text-[#78716C]">Your dishes, prices, orders, history, and groceries stay safely in Firebase & browser storage whenever you update GitHub files.</p>
         <div class="flex gap-2">
           <button type="button" onclick="exportKitchenBackup()" class="flex-1 bg-white border border-[#E7E5E4] hover:border-[#292524] text-[#1C1917] text-xs font-semibold py-2 rounded-xl">
             ⬇ Export Backup JSON
@@ -432,6 +485,54 @@
   const EXT_CFG = window.KITCHEN_CONFIG || {};
   const FALLBACK_NAMES = EXT_CFG.defaultNames || { A: 'Huy', B: 'Ân' };
   const BUILTIN_DISHES = Array.isArray(window.KITCHEN_DISHES) ? window.KITCHEN_DISHES : [];
+
+  // Verified Bách Hóa Xanh retail pack prices (VND) for fresh groceries; pantry sauces default to 0đ unless customized
+  const BHX_DEFAULT_PRICES = {
+    "Pork belly (Ba rọi)": 45000,         // Ba rọi heo C.P. 300g (~42.9k - 45.3k)
+    "Lean pork (Thịt nạc)": 38000,         // Thịt nạc heo C.P. 300g (~35.7k - 37.8k)
+    "Ground pork (Thịt bằm)": 25500,       // Thịt heo xay C.P. 200g (~22.5k - 25.5k)
+    "Pork ribs (Sườn non)": 68000,         // Sườn non heo C.P. 400g (~68.4k)
+    "Pork chops (Sườn cốt lết)": 42000,    // Cốt lết heo 400g
+    "Beef slices (Thịt bò)": 65000,        // Thịt bò 250g
+    "Chicken breast (Ức gà)": 45000,       // Ức gà phi lê ~500g
+    "Chicken thigh (Má đùi gà)": 37000,    // Má đùi gà 400g (~33.1k - 37.2k)
+    "Chicken wings (Cánh gà)": 39000,      // Cánh gà 400g
+    "Chicken eggs (Trứng gà)": 28000,      // Hộp 10 trứng gà (~26k - 28k)
+    "Quail eggs (Trứng cút)": 18000,       // Trứng cút 20-30 quả
+    "Firm tofu (Đậu hũ trắng)": 15000,     // Đậu hũ trắng / chiên hộp 300g
+    "Tilapia / Fish (Cá diêu hồng)": 45000, // Cá diêu hồng làm sạch 500g (~40k - 50k)
+    "Basa fillet (Cá basa)": 42000,        // Cá basa cắt khúc 500g (~42k - 52.5k)
+    "Shrimp (Tôm tươi)": 40000,            // Tôm thẻ C.P. 200g (~37.8k - 44k)
+    "Bok choy (Cải thìa)": 10000,          // Cải thìa 300g (~5k - 10.5k)
+    "Mustard greens (Cải bẹ xanh)": 10000, // Cải bẹ xanh 400g (~5k - 10.6k)
+    "Water spinach (Rau muống)": 10000,    // Rau muống 400g
+    "White cabbage (Bắp cải)": 11000,      // Bắp cải trắng 500g (~11.15k)
+    "Broccoli (Bông cải xanh)": 25000,     // Bông cải xanh 500g (~25.2k)
+    "Green beans (Đậu cô ve)": 12000,      // Đậu cô ve 300g
+    "Chayote (Su su)": 10000,              // Su su 500g
+    "Tomatoes (Cà chua)": 12000,           // Cà chua 300g
+    "Carrot (Cà rốt)": 8500,               // Cà rốt 250g (~8.45k)
+    "Onion (Hành tây)": 10000,             // Hành tây 300g
+    "Pumpkin (Bí đỏ)": 9500,               // Bí đỏ hồ lô 500g (~6k - 9.65k)
+    "Winter melon (Bí đao)": 9000,         // Bí đao 500g
+    "Shiitake mushrooms (Nấm đông cô)": 22000, // Nấm đông cô tươi / gói nhỏ
+    "Lemongrass (Sả cây)": 6500,           // Sả cây gói (~6.4k)
+    "Fresh ginger (Gừng)": 7000,           // Gừng tươi 100g
+    "Garlic (Tỏi)": 8000,                  // Tỏi túi nhỏ
+    "Purple shallots (Hành tím)": 10000,   // Hành tím túi nhỏ
+    "Scallions (Hành lá)": 8000,           // Hành lá 100g (~5k - 8.4k)
+    "Fish sauce (Nước mắm)": 0,
+    "Soy sauce (Nước tương)": 0,
+    "Oyster sauce (Dầu hào)": 0,
+    "Black pepper (Tiêu đen)": 0,
+    "Cooking oil (Dầu ăn)": 0,
+    "White sugar (Đường cát)": 0
+  };
+
+  function formatVND(num) {
+    const val = Math.round(Number(num) || 0);
+    return val.toLocaleString('vi-VN') + 'đ';
+  }
 
   function normalizeNames(rawNames) {
     const n = rawNames || {};
@@ -473,21 +574,7 @@
     return { dishes: updatedList, changed };
   }
 
-  const STANDARD_INGREDIENTS = [
-    "Pork belly (Ba rọi)", "Lean pork (Thịt nạc)", "Ground pork (Thịt bằm)", "Pork ribs (Sườn non)",
-    "Pork chops (Sườn cốt lết)", "Beef slices (Thịt bò)", "Chicken breast (Ức gà)",
-    "Chicken thigh (Má đùi gà)", "Chicken wings (Cánh gà)", "Chicken eggs (Trứng gà)",
-    "Quail eggs (Trứng cút)", "Firm tofu (Đậu hũ trắng)", "Tilapia / Fish (Cá diêu hồng)",
-    "Basa fillet (Cá basa)", "Shrimp (Tôm tươi)", "Bok choy (Cải thìa)",
-    "Mustard greens (Cải bẹ xanh)", "Water spinach (Rau muống)", "White cabbage (Bắp cải)",
-    "Broccoli (Bông cải xanh)", "Green beans (Đậu cô ve)", "Chayote (Su su)",
-    "Tomatoes (Cà chua)", "Carrot (Cà rốt)", "Onion (Hành tây)",
-    "Pumpkin (Bí đỏ)", "Winter melon (Bí đao)", "Shiitake mushrooms (Nấm đông cô)",
-    "Lemongrass (Sả cây)", "Fresh ginger (Gừng)", "Garlic (Tỏi)",
-    "Purple shallots (Hành tím)", "Scallions (Hành lá)", "Fish sauce (Nước mắm)",
-    "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)", "Black pepper (Tiêu đen)",
-    "Cooking oil (Dầu ăn)", "White sugar (Đường cát)"
-  ];
+  const STANDARD_INGREDIENTS = Object.keys(BHX_DEFAULT_PRICES);
 
   const PANTRY_BASICS = [
     "Fish sauce (Nước mắm)", "Soy sauce (Nước tương)", "Oyster sauce (Dầu hào)",
@@ -511,6 +598,8 @@
     orderHistory: JSON.parse(localStorage.getItem('ok_orderHistory')) || [],
     customGroceries: JSON.parse(localStorage.getItem('ok_customGroceries')) || [],
     checkedGroceries: JSON.parse(localStorage.getItem('ok_checkedGroceries')) || {},
+    itemPrices: JSON.parse(localStorage.getItem('ok_itemPrices')) || {},
+    budgetLimit: Number(localStorage.getItem('ok_budgetLimit')) || 300000,
     selectedFridge: JSON.parse(localStorage.getItem('ok_selectedFridge')) || [],
     activeTab: 'menu',
     activeCategory: 'All',
@@ -525,6 +614,23 @@
   let unsubscribeRoom = null;
   let syncTimer = null;
   let toastTimer = null;
+
+  function getItemPrice(name) {
+    if (state.itemPrices && state.itemPrices[name] !== undefined) {
+      return Number(state.itemPrices[name]) || 0;
+    }
+    if (BHX_DEFAULT_PRICES[name] !== undefined) {
+      return BHX_DEFAULT_PRICES[name];
+    }
+    return 0;
+  }
+
+  function estimateDishPrice(dish) {
+    if (dish.customPrice !== undefined && dish.customPrice !== null && dish.customPrice !== '') {
+      return Number(dish.customPrice) || 0;
+    }
+    return (dish.ingredients || []).reduce((sum, ing) => sum + getItemPrice(ing), 0);
+  }
 
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -546,6 +652,8 @@
     localStorage.setItem('ok_orderHistory', JSON.stringify(state.orderHistory));
     localStorage.setItem('ok_customGroceries', JSON.stringify(state.customGroceries));
     localStorage.setItem('ok_checkedGroceries', JSON.stringify(state.checkedGroceries));
+    localStorage.setItem('ok_itemPrices', JSON.stringify(state.itemPrices));
+    localStorage.setItem('ok_budgetLimit', String(state.budgetLimit));
     localStorage.setItem('ok_selectedFridge', JSON.stringify(state.selectedFridge));
   }
 
@@ -562,6 +670,8 @@
         orderHistory: state.orderHistory,
         customGroceries: state.customGroceries,
         checkedGroceries: state.checkedGroceries,
+        itemPrices: state.itemPrices,
+        budgetLimit: state.budgetLimit,
         updatedAt: Date.now()
       }, { merge: true });
     } catch (e) {
@@ -608,6 +718,8 @@
           if (Array.isArray(data.orderHistory)) state.orderHistory = data.orderHistory;
           if (data.customGroceries) state.customGroceries = data.customGroceries;
           if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
+          if (data.itemPrices) state.itemPrices = data.itemPrices;
+          if (data.budgetLimit) state.budgetLimit = Number(data.budgetLimit) || 300000;
           saveLocal();
           refreshAllUI();
           if (needsCloudPush) syncToCloud();
@@ -723,7 +835,7 @@
     if (tab === 'add') { renderBuiltInCatalog(); renderFormIngredients(); }
   }
 
-  // Menu Rendering
+  // Menu Rendering & "Pick For Us" Randomizer
   function renderCategories() {
     const cats = ['All', 'Braised', 'Stir-Fry', 'Soup', 'Seared/Fried', 'Quick', 'High-Protein'];
     document.getElementById('category-pills').innerHTML = cats.map(c => `
@@ -735,37 +847,60 @@
 
   function setCategory(cat) { state.activeCategory = cat; renderCategories(); renderMenu(); }
 
-  function renderMenu() {
+  function getFilteredDishes() {
     const q = document.getElementById('menu-search').value.toLowerCase();
-    const filtered = state.dishes.filter(d => {
+    return state.dishes.filter(d => {
       const matchCat = state.activeCategory === 'All' || d.category === state.activeCategory;
       const matchQ = !q || d.name.toLowerCase().includes(q) || d.ingredients.some(i => i.toLowerCase().includes(q));
       return matchCat && matchQ;
     });
+  }
 
-    document.getElementById('menu-list').innerHTML = filtered.map(d => `
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm flex flex-col justify-between hover:shadow-md transition">
-        <div>
-          <div class="flex justify-between items-start gap-2">
-            <div>
-              <div class="flex items-center gap-1.5 mb-1.5">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#FDECE6] text-[#C85A32]">${d.category}</span>
-                <span class="text-[11px] text-[#78716C]">⏱ ${d.time}</span>
+  function pickRandomDish() {
+    const pool = getFilteredDishes();
+    if (!pool.length) {
+      showToast('No dishes in this category to pick from!');
+      return;
+    }
+    let candidate = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && candidate.id === state.modalDishId) {
+      const others = pool.filter(d => d.id !== state.modalDishId);
+      candidate = others[Math.floor(Math.random() * others.length)];
+    }
+    openOrderModal(candidate.id);
+    showToast(`🎲 Picked: ${candidate.name}`);
+  }
+
+  function renderMenu() {
+    const filtered = getFilteredDishes();
+
+    document.getElementById('menu-list').innerHTML = filtered.map(d => {
+      const est = estimateDishPrice(d);
+      return `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#FDECE6] text-[#C85A32]">${d.category}</span>
+                  <span class="text-[11px] text-[#78716C]">⏱ ${d.time}</span>
+                  ${est > 0 ? `<span class="text-[10px] font-semibold bg-[#FAF6F0] text-[#57534E] px-2 py-0.5 rounded-md border border-[#E7E5E4]">~${formatVND(est)}</span>` : ''}
+                </div>
+                <h3 class="font-bold text-base text-[#1C1917] leading-snug">${d.name}</h3>
               </div>
-              <h3 class="font-bold text-base text-[#1C1917] leading-snug">${d.name}</h3>
+              <button onclick="editDish('${d.id}')" class="text-xs text-[#A8A29E] hover:text-[#1C1917] px-1.5 py-0.5 shrink-0">Edit</button>
             </div>
-            <button onclick="editDish('${d.id}')" class="text-xs text-[#A8A29E] hover:text-[#1C1917] px-1.5 py-0.5 shrink-0">Edit</button>
+            <div class="flex flex-wrap gap-1 my-3">
+              ${d.ingredients.map(i => `<span class="text-[11px] bg-[#FAF6F0] text-[#57534E] px-2 py-0.5 rounded-md border border-[#F5F5F4]">${i}</span>`).join('')}
+            </div>
+            ${d.steps ? `<p class="text-xs text-[#78716C] mb-4 leading-relaxed">${d.steps}</p>` : ''}
           </div>
-          <div class="flex flex-wrap gap-1 my-3">
-            ${d.ingredients.map(i => `<span class="text-[11px] bg-[#FAF6F0] text-[#57534E] px-2 py-0.5 rounded-md border border-[#F5F5F4]">${i}</span>`).join('')}
-          </div>
-          ${d.steps ? `<p class="text-xs text-[#78716C] mb-4 leading-relaxed">${d.steps}</p>` : ''}
+          <button onclick="openOrderModal('${d.id}')" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white text-xs font-semibold py-2.5 rounded-xl transition mt-auto">
+            Order This Dish
+          </button>
         </div>
-        <button onclick="openOrderModal('${d.id}')" class="w-full bg-[#C85A32] hover:bg-[#B04B27] text-white text-xs font-semibold py-2.5 rounded-xl transition mt-auto">
-          Order This Dish
-        </button>
-      </div>
-    `).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] py-12">No dishes match your filter.</p>`;
+      `;
+    }).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] py-12">No dishes match your filter.</p>`;
   }
 
   // Order Modal
@@ -774,6 +909,7 @@
     if (!dish) return;
     state.modalDishId = dishId;
     document.getElementById('modal-dish-name').textContent = dish.name;
+    document.getElementById('modal-dish-est-price').textContent = `BHX ~${formatVND(estimateDishPrice(dish))}`;
     document.getElementById('order-note-input').value = '';
     selectSlot('Lunch');
     selectPortions(2);
@@ -834,6 +970,23 @@
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   }
 
+  // Budget Controls & Grocery Price Editing
+  function setBudgetLimit(amount) {
+    state.budgetLimit = amount;
+    syncToCloud();
+    renderQueueAndGroceries();
+  }
+
+  function editGroceryPrice(name) {
+    const current = getItemPrice(name);
+    const raw = prompt(`Estimated Bách Hóa Xanh price (VND) for:\n${name}`, current);
+    if (raw === null) return;
+    const parsed = Math.max(0, Math.round(Number(raw.replace(/[^\d]/g, '')) || 0));
+    state.itemPrices[name] = parsed;
+    syncToCloud();
+    refreshAllUI();
+  }
+
   // Queue, Order History & Groceries
   function renderQueueAndGroceries() {
     const activeOrders = state.orders.filter(o => o.status !== 'Done');
@@ -885,7 +1038,7 @@
       </div>
     `).join('') || `<p class="text-xs text-[#A8A29E] py-4 text-center">Completed meals will appear here automatically when you tap "Mark Done".</p>`;
 
-    // Render Aggregated Grocery List
+    // Aggregate Grocery List & Calculate VND Totals
     const itemMap = new Map();
     activeOrders.forEach(o => {
       (o.ingredients || []).forEach(ing => {
@@ -897,19 +1050,68 @@
     });
 
     const items = Array.from(itemMap.entries());
+    let totalBasketVND = 0;
+    let remainingToBuyVND = 0;
+
     document.getElementById('grocery-list').innerHTML = items.map(([name, count]) => {
       const checked = !!state.checkedGroceries[name];
+      const unitPrice = getItemPrice(name);
+      totalBasketVND += unitPrice;
+      if (!checked) remainingToBuyVND += unitPrice;
+      const escapedName = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
       return `
-        <label class="flex items-center justify-between py-2.5 cursor-pointer">
-          <div class="flex items-center gap-2.5">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleGrocery('${name.replace(/'/g, "\\'")}')"
-              class="w-4 h-4 accent-[#C85A32] rounded" />
-            <span class="text-xs ${checked ? 'line-through text-[#A8A29E]' : 'text-[#1C1917] font-medium'}">${name}</span>
+        <div class="flex items-center justify-between py-2.5 gap-2">
+          <label class="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleGrocery('${escapedName}')"
+              class="w-4 h-4 accent-[#C85A32] rounded shrink-0" />
+            <span class="text-xs truncate ${checked ? 'line-through text-[#A8A29E]' : 'text-[#1C1917] font-medium'}">${name}</span>
+          </label>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${count > 1 ? `<span class="text-[10px] bg-[#FAF6F0] text-[#78716C] px-1.5 py-0.5 rounded-md">x${count}</span>` : ''}
+            <button type="button" onclick="editGroceryPrice('${escapedName}')" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border transition ${
+              unitPrice > 0 ? 'bg-[#FAF6F0] text-[#292524] border-[#E7E5E4] hover:border-[#C85A32]' : 'bg-white text-[#A8A29E] border-dashed border-[#D6D3D1]'
+            }" title="Tap to edit estimated VND price">
+              ${unitPrice > 0 ? `~${formatVND(unitPrice)}` : '+ price'}
+            </button>
           </div>
-          ${count > 1 ? `<span class="text-[10px] bg-[#FAF6F0] text-[#78716C] px-2 py-0.5 rounded-full">x${count} dishes</span>` : ''}
-        </label>
+        </div>
       `;
     }).join('') || `<p class="text-xs text-[#A8A29E] py-4 text-center">Grocery list is empty.</p>`;
+
+    // Update Budget Progress Bar UI
+    const budget = state.budgetLimit || 300000;
+    const pct = Math.min(100, Math.round((totalBasketVND / budget) * 100));
+    document.getElementById('grocery-total-vnd').textContent = `~${formatVND(totalBasketVND)}`;
+    document.getElementById('grocery-remaining-vnd').textContent = `(${formatVND(remainingToBuyVND)} unchecked)`;
+    document.getElementById('budget-target-label').textContent = formatVND(budget);
+
+    const bar = document.getElementById('budget-progress-bar');
+    const statusText = document.getElementById('budget-status-text');
+    bar.style.width = `${pct}%`;
+
+    if (totalBasketVND > budget) {
+      bar.className = 'h-full bg-red-600 transition-all duration-300';
+      statusText.className = 'font-semibold text-red-600';
+      statusText.textContent = `Over budget by ~${formatVND(totalBasketVND - budget)}`;
+    } else if (totalBasketVND >= 250000) {
+      bar.className = 'h-full bg-amber-500 transition-all duration-300';
+      statusText.className = 'font-semibold text-amber-700';
+      statusText.textContent = `In 250k–300k target zone (${formatVND(budget - totalBasketVND)} left)`;
+    } else {
+      bar.className = 'h-full bg-emerald-600 transition-all duration-300';
+      statusText.className = 'font-medium text-emerald-700';
+      statusText.textContent = `${formatVND(budget - totalBasketVND)} remaining under target`;
+    }
+
+    // Highlight active 250k / 300k preset button
+    [250000, 300000].forEach(val => {
+      const btn = document.getElementById(`btn-budget-${val / 1000}`);
+      if (!btn) return;
+      btn.className = budget === val
+        ? 'text-[10px] font-semibold px-2 py-1 rounded-lg border border-[#C85A32] bg-[#FDECE6] text-[#C85A32]'
+        : 'text-[10px] font-semibold px-2 py-1 rounded-lg border border-[#E7E5E4] bg-white text-[#57534E]';
+    });
   }
 
   function setOrderStatus(id, status) {
@@ -932,7 +1134,6 @@
           note: ord.note || '',
           completedAt: Date.now()
         });
-        // Keep the most recent 50 meals in history
         if (state.orderHistory.length > 50) state.orderHistory.length = 50;
       }
       showToast(`Saved "${ord.dishName}" to Past Cooked Meals`);
@@ -987,10 +1188,14 @@
 
   function addCustomGrocery() {
     const inp = document.getElementById('custom-grocery-input');
+    const priceInp = document.getElementById('custom-grocery-price');
     const val = inp.value.trim();
     if (!val) return;
     if (!state.customGroceries.includes(val)) state.customGroceries.push(val);
+    const p = Math.max(0, Math.round(Number(priceInp.value) || 0));
+    if (p > 0) state.itemPrices[val] = p;
     inp.value = '';
+    priceInp.value = '';
     syncToCloud();
     renderQueueAndGroceries();
   }
@@ -1113,7 +1318,7 @@
         <div class="py-2.5 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <p class="text-xs font-semibold text-[#1C1917] truncate">${d.name}</p>
-            <p class="text-[10px] text-[#78716C]">${d.category} • ${d.time}</p>
+            <p class="text-[10px] text-[#78716C]">${d.category} • ${d.time} • ~${formatVND(estimateDishPrice(d))}</p>
           </div>
           ${inMenu
             ? `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg shrink-0">In Menu</span>`
@@ -1182,6 +1387,7 @@
     document.getElementById('dish-name-input').value = d.name;
     document.getElementById('dish-cat-input').value = d.category;
     document.getElementById('dish-time-input').value = d.time;
+    document.getElementById('dish-price-input').value = d.customPrice || '';
     document.getElementById('dish-steps-input').value = d.steps || '';
     state.formSelectedIngs = [...d.ingredients];
     switchTab('add');
@@ -1205,6 +1411,7 @@
     document.getElementById('edit-dish-id').value = '';
     document.getElementById('dish-name-input').value = '';
     document.getElementById('dish-time-input').value = '20 mins';
+    document.getElementById('dish-price-input').value = '';
     document.getElementById('dish-steps-input').value = '';
     state.formSelectedIngs = [];
     renderFormIngredients();
@@ -1217,11 +1424,13 @@
       return;
     }
     const editId = document.getElementById('edit-dish-id').value;
+    const rawPrice = document.getElementById('dish-price-input').value.trim();
     const payload = {
       id: editId || 'dish_' + Date.now(),
       name,
       category: document.getElementById('dish-cat-input').value,
       time: document.getElementById('dish-time-input').value.trim() || '20 mins',
+      customPrice: rawPrice !== '' ? Math.max(0, Math.round(Number(rawPrice) || 0)) : null,
       ingredients: [...state.formSelectedIngs],
       steps: document.getElementById('dish-steps-input').value.trim(),
       isEdited: true
@@ -1252,7 +1461,9 @@
       orders: state.orders,
       orderHistory: state.orderHistory,
       customGroceries: state.customGroceries,
-      checkedGroceries: state.checkedGroceries
+      checkedGroceries: state.checkedGroceries,
+      itemPrices: state.itemPrices,
+      budgetLimit: state.budgetLimit
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1278,6 +1489,8 @@
         if (Array.isArray(data.orderHistory)) state.orderHistory = data.orderHistory;
         if (Array.isArray(data.customGroceries)) state.customGroceries = data.customGroceries;
         if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
+        if (data.itemPrices) state.itemPrices = data.itemPrices;
+        if (data.budgetLimit) state.budgetLimit = Number(data.budgetLimit) || 300000;
         syncToCloud();
         refreshAllUI();
         showToast('Backup restored and synced!');
@@ -1294,6 +1507,7 @@
     document.getElementById('set-name-B').value = state.names.B;
     document.getElementById('set-pin').value = state.pin;
     document.getElementById('set-room').value = state.roomId;
+    document.getElementById('set-budget').value = state.budgetLimit;
     document.getElementById('set-firebase').value = state.firebaseConfig ? JSON.stringify(state.firebaseConfig, null, 2) : '';
     document.getElementById('settings-modal').classList.remove('hidden');
   }
@@ -1306,6 +1520,8 @@
     const newPin = document.getElementById('set-pin').value.trim();
     if (/^\d{4}$/.test(newPin)) state.pin = newPin;
     state.roomId = document.getElementById('set-room').value.trim() || 'our-kitchen-room';
+    const bVal = Number(document.getElementById('set-budget').value);
+    if (bVal > 0) state.budgetLimit = bVal;
 
     const rawFb = document.getElementById('set-firebase').value.trim();
     if (rawFb) {
