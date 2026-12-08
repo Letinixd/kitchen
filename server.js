@@ -5,7 +5,6 @@ const path = require('path');
 const PORT = process.env.PORT || 10000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-// Map bilingual app ingredient names to Bách Hóa Xanh search keywords
 const BHX_SEARCH_TERMS = {
   "Pork belly (Ba rọi)": "ba rọi heo",
   "Lean pork (Thịt nạc)": "thịt nạc heo",
@@ -45,14 +44,69 @@ const BHX_SEARCH_TERMS = {
 let priceCache = {
   lastChecked: null,
   prices: {},
-  sources: {}
+  sources: {},
+  matchedLive: [],
+  fallbackItems: []
 };
 
 function extractSearchTerm(itemName) {
   if (BHX_SEARCH_TERMS[itemName]) return BHX_SEARCH_TERMS[itemName];
-  // Extract Vietnamese text inside parentheses if available, e.g., "Chicken (Gà)" -> "gà"
   const match = itemName.match(/\(([^)]+)\)/);
   return (match ? match[1] : itemName).trim().toLowerCase();
+}
+
+function isValidVndPrice(val) {
+  return Number.isFinite(val) && val >= 3000 && val <= 500000;
+}
+
+function parseBhxHtmlPrice(html) {
+  // 1. Embedded Next.js / Nuxt / Hydration JSON price keys (prefers promo/final price first)
+  const jsonPatterns = [
+    /"(?:finalPrice|salePrice|promotionPrice|specialPrice|productPrice|price)"\s*:\s*"?(\d{4,6})"?/gi,
+    /\\"price\\"\s*:\s*(\d{4,6})/gi
+  ];
+
+  for (const regex of jsonPatterns) {
+    let match;
+    while ((match = regex.exec(html)) !== null) {
+      const val = Number(match[1]);
+      if (isValidVndPrice(val)) {
+        return { price: val, method: 'embedded-json' };
+      }
+    }
+  }
+
+  // 2. HTML data-price / data-final-price attributes on product cards
+  const attrRegex = /data-(?:final-price|price|product-price)=["'](\d{4,6})["']/gi;
+  let attrMatch;
+  while ((attrMatch = attrRegex.exec(html)) !== null) {
+    const val = Number(attrMatch[1]);
+    if (isValidVndPrice(val)) {
+      return { price: val, method: 'data-attr' };
+    }
+  }
+
+  // 3. Visible product card price tags (excluding <del>/<s> strikethrough old prices)
+  const cleanedHtml = html.replace(/<(?:del|s|strike)\b[^>]*>[\s\S]*?<\/(?:del|s|strike)>/gi, '');
+  const tagRegex = /class=["'][^"']*(?:price|product-price|box-price)[^"']*["'][^>]*>[^<]{0,25}?(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/gi;
+  let tagMatch;
+  while ((tagMatch = tagRegex.exec(cleanedHtml)) !== null) {
+    const val = Number(tagMatch[1].replace(/\./g, ''));
+    if (isValidVndPrice(val)) {
+      return { price: val, method: 'price-tag' };
+    }
+  }
+
+  // 4. Fallback plain VND currency pattern
+  const plainMatch = cleanedHtml.match(/(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/);
+  if (plainMatch) {
+    const val = Number(plainMatch[1].replace(/\./g, ''));
+    if (isValidVndPrice(val)) {
+      return { price: val, method: 'plain-vnd' };
+    }
+  }
+
+  return null;
 }
 
 async function fetchSingleBhxPrice(itemName) {
@@ -60,29 +114,29 @@ async function fetchSingleBhxPrice(itemName) {
   const searchUrl = `https://www.bachhoaxanh.com/tim-kiem?key=${encodeURIComponent(query)}`;
 
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
     const res = await fetch(searchUrl, {
+      signal: controller.signal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8'
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8',
+        'Cache-Control': 'no-cache'
       }
     });
+    clearTimeout(timeout);
+
     if (!res.ok) return null;
     const html = await res.text();
+    const parsed = parseBhxHtmlPrice(html);
 
-    // Match JSON-LD / embedded price fields or formatted VND strings (e.g., "45.300₫" or "price":45300)
-    const jsonPriceMatch = html.match(/"price"\s*:\s*"?(\d{4,6})"?/i);
-    if (jsonPriceMatch) {
-      const val = Number(jsonPriceMatch[1]);
-      if (val >= 3000 && val <= 500000) return { price: val, url: searchUrl };
-    }
-
-    const vndTextMatch = html.match(/(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/);
-    if (vndTextMatch) {
-      const val = Number(vndTextMatch[1].replace(/\./g, ''));
-      if (val >= 3000 && val <= 500000) return { price: val, url: searchUrl };
+    if (parsed) {
+      return { price: parsed.price, method: parsed.method, url: searchUrl };
     }
   } catch (err) {
-    console.error(`BHX fetch failed for ${itemName}:`, err.message);
+    console.warn(`[BHX] Fetch skipped for "${itemName}": ${err.message}`);
   }
   return null;
 }
@@ -95,21 +149,29 @@ async function runDailyPriceCheck(itemsToCheck = Object.keys(BHX_SEARCH_TERMS), 
   }
 
   const uniqueItems = Array.from(new Set(itemsToCheck)).slice(0, 35);
+  const matchedLive = [];
+  const fallbackItems = [];
+
   for (const item of uniqueItems) {
     const result = await fetchSingleBhxPrice(item);
     if (result) {
       priceCache.prices[item] = result.price;
       priceCache.sources[item] = result.url;
+      matchedLive.push(`${item} (${result.price}đ via ${result.method})`);
+    } else {
+      fallbackItems.push(item);
     }
-    // Brief polite delay between requests
-    await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 220));
   }
 
   priceCache.lastChecked = Date.now();
+  priceCache.matchedLive = matchedLive;
+  priceCache.fallbackItems = fallbackItems;
+
+  console.log(`[BHX Sync] Live matched: ${matchedLive.length}/${uniqueItems.length} | Fallback: ${fallbackItems.length}`);
   return priceCache;
 }
 
-// Schedule automatic daily background refresh every 24 hours
 setInterval(() => {
   runDailyPriceCheck(Object.keys(BHX_SEARCH_TERMS), true).catch(console.error);
 }, ONE_DAY_MS);
@@ -126,7 +188,6 @@ const MIME_TYPES = {
 const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
 
-  // API Endpoint: GET /api/bhx-prices?force=1&items=item1,item2
   if (parsedUrl.pathname === '/api/bhx-prices') {
     const force = parsedUrl.searchParams.get('force') === '1';
     const rawItems = parsedUrl.searchParams.get('items');
@@ -138,7 +199,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Serve static files (index.html, config.js, dishes.js)
+  if (parsedUrl.pathname === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   let filePath = parsedUrl.pathname === '/' ? '/index.html' : parsedUrl.pathname;
   const safePath = path.normalize(filePath).replace(/^(\.\.[\/\\])+/, '');
   const fullPath = path.join(__dirname, safePath);
