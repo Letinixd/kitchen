@@ -97,7 +97,7 @@
 
   <!-- MAIN RESPONSIVE APP SHELL -->
   <div id="main-app" class="hidden min-h-screen flex flex-col pb-20 md:pb-8">
-    <!-- Top Header (Responsive across Mobile, Tablet, Laptop & Monitor) -->
+    <!-- Top Header -->
     <header class="sticky top-0 z-20 bg-[#FAF6F0]/95 backdrop-blur border-b border-[#E7E5E4]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -119,7 +119,7 @@
             📖 Menu & Order
           </button>
           <button onclick="switchTab('queue')" id="top-nav-queue" class="relative px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:bg-[#FAF6F0] transition flex items-center gap-1.5">
-            <span>🍳 Queue & Groceries</span>
+            <span>🍳 Queue & History</span>
             <span id="top-queue-badge" class="hidden bg-[#C85A32] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
           </button>
           <button onclick="switchTab('fridge')" id="top-nav-fridge" class="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:bg-[#FAF6F0] transition">
@@ -140,6 +140,9 @@
       </div>
     </header>
 
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 bg-[#1C1917] text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg"></div>
+
     <!-- RESPONSIVE CONTENT CONTAINER -->
     <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
@@ -156,23 +159,37 @@
           <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0"></div>
         </div>
 
-        <!-- 1 col on Mobile, 2 cols on Tablet, 3 cols on Laptop/Desktop -->
         <div id="menu-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
-      <!-- TAB 2: KITCHEN QUEUE & GROCERY LIST -->
+      <!-- TAB 2: KITCHEN QUEUE, HISTORY & GROCERY LIST -->
       <section id="tab-queue" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Active Orders (7 cols on Desktop) -->
-          <div class="lg:col-span-7 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="font-serif-display text-lg sm:text-xl font-bold text-[#1C1917]">Active Kitchen Orders</h2>
-              <button onclick="clearCompletedOrders()" class="text-xs text-[#78716C] hover:text-[#C85A32] font-medium">Clear Done</button>
+          <!-- Left Column: Active Orders + Past Meals History (7 cols on Desktop) -->
+          <div class="lg:col-span-7 space-y-6">
+            <!-- Active Orders -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-serif-display text-lg sm:text-xl font-bold text-[#1C1917]">Active Kitchen Orders</h2>
+                <button onclick="clearCompletedOrders()" class="text-xs text-[#78716C] hover:text-[#C85A32] font-medium">Clear Done</button>
+              </div>
+              <div id="orders-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3"></div>
             </div>
-            <div id="orders-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3"></div>
+
+            <!-- Past Meals & Order History -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-serif-display text-base sm:text-lg font-bold text-[#1C1917]">Past Cooked Meals</h3>
+                  <p class="text-[11px] text-[#78716C]">Recent completed meals • 1-tap Reorder straight to the queue</p>
+                </div>
+                <button onclick="clearOrderHistory()" class="text-xs text-[#78716C] hover:text-red-600 font-medium">Clear Log</button>
+              </div>
+              <div id="history-list" class="divide-y divide-[#F5F5F4] max-h-80 overflow-y-auto"></div>
+            </div>
           </div>
 
-          <!-- Grocery List (5 cols on Desktop) -->
+          <!-- Right Column: Grocery List (5 cols on Desktop) -->
           <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm lg:sticky lg:top-24">
             <div class="flex items-center justify-between mb-3">
               <div>
@@ -196,7 +213,6 @@
       <!-- TAB 3: FRIDGE / PANTRY MATCHER -->
       <section id="tab-fridge" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Ingredient Picker (5 cols on Desktop) -->
           <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm lg:sticky lg:top-24">
             <div class="flex items-center justify-between mb-2">
               <h2 class="font-serif-display text-lg sm:text-xl font-bold text-[#1C1917]">What's in Our Fridge?</h2>
@@ -212,7 +228,6 @@
             </div>
           </div>
 
-          <!-- Matched Results (7 cols on Desktop) -->
           <div id="fridge-results" class="lg:col-span-7 space-y-5"></div>
         </div>
       </section>
@@ -220,7 +235,6 @@
       <!-- TAB 4: ADD / EDIT DISH & CATALOG -->
       <section id="tab-add" class="hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Create / Edit Custom Dish (7 cols on Desktop) -->
           <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm space-y-3.5">
             <div class="flex items-center justify-between">
               <h2 id="form-dish-title" class="font-serif-display text-lg sm:text-xl font-bold text-[#1C1917]">Create Custom Dish</h2>
@@ -279,7 +293,6 @@
             </div>
           </div>
 
-          <!-- Quick-Add Built-In Dish Library (5 cols on Desktop) -->
           <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-[#E7E5E4] shadow-sm space-y-2.5">
             <div class="flex items-center justify-between">
               <div>
@@ -389,10 +402,9 @@
         </div>
       </div>
 
-      <!-- Data Backup / Restore -->
       <div class="bg-[#FAF6F0] p-3 rounded-2xl border border-[#E7E5E4] space-y-2">
         <p class="text-[11px] font-bold text-[#1C1917]">Data Protection & Backup</p>
-        <p class="text-[11px] text-[#78716C]">Your dishes, orders, and groceries stay safely in Firebase & browser storage whenever you update GitHub files. You can also save a local backup file:</p>
+        <p class="text-[11px] text-[#78716C]">Your dishes, orders, history, and groceries stay safely in Firebase & browser storage whenever you update GitHub files. You can also save a local backup file:</p>
         <div class="flex gap-2">
           <button type="button" onclick="exportKitchenBackup()" class="flex-1 bg-white border border-[#E7E5E4] hover:border-[#292524] text-[#1C1917] text-xs font-semibold py-2 rounded-xl">
             ⬇ Export Backup JSON
@@ -429,10 +441,6 @@
     };
   }
 
-  // Safe non-destructive merge:
-  // 1. Preserves all user-created dishes (dish_*) and user-edited dishes (isEdited: true)
-  // 2. Updates unedited built-in dishes if you improve them in dishes.js on GitHub
-  // 3. Appends any brand-new dishes added to dishes.js without overwriting existing data
   function mergeBuiltInDishes(existingDishes, removedIds = []) {
     const hasExisting = Array.isArray(existingDishes) && existingDishes.length > 0;
     if (!hasExisting) {
@@ -500,6 +508,7 @@
     dishes: initialMerged.dishes,
     removedDishIds: initialRemoved,
     orders: JSON.parse(localStorage.getItem('ok_orders')) || [],
+    orderHistory: JSON.parse(localStorage.getItem('ok_orderHistory')) || [],
     customGroceries: JSON.parse(localStorage.getItem('ok_customGroceries')) || [],
     checkedGroceries: JSON.parse(localStorage.getItem('ok_checkedGroceries')) || {},
     selectedFridge: JSON.parse(localStorage.getItem('ok_selectedFridge')) || [],
@@ -515,6 +524,15 @@
   let db = null;
   let unsubscribeRoom = null;
   let syncTimer = null;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
 
   function saveLocal() {
     localStorage.setItem('ok_currentUser', state.currentUser);
@@ -525,6 +543,7 @@
     localStorage.setItem('ok_dishes', JSON.stringify(state.dishes));
     localStorage.setItem('ok_removedDishIds', JSON.stringify(state.removedDishIds));
     localStorage.setItem('ok_orders', JSON.stringify(state.orders));
+    localStorage.setItem('ok_orderHistory', JSON.stringify(state.orderHistory));
     localStorage.setItem('ok_customGroceries', JSON.stringify(state.customGroceries));
     localStorage.setItem('ok_checkedGroceries', JSON.stringify(state.checkedGroceries));
     localStorage.setItem('ok_selectedFridge', JSON.stringify(state.selectedFridge));
@@ -540,6 +559,7 @@
         dishes: state.dishes,
         removedDishIds: state.removedDishIds,
         orders: state.orders,
+        orderHistory: state.orderHistory,
         customGroceries: state.customGroceries,
         checkedGroceries: state.checkedGroceries,
         updatedAt: Date.now()
@@ -585,6 +605,7 @@
             if (merged.changed) needsCloudPush = true;
           }
           if (data.orders) state.orders = data.orders;
+          if (Array.isArray(data.orderHistory)) state.orderHistory = data.orderHistory;
           if (data.customGroceries) state.customGroceries = data.customGroceries;
           if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
           saveLocal();
@@ -676,7 +697,7 @@
     refreshAllUI();
   }
 
-  // Responsive Navigation (updates both Mobile bottom bar & Tablet/Desktop top bar)
+  // Responsive Navigation
   function switchTab(tab) {
     state.activeTab = tab;
     ['menu', 'queue', 'fridge', 'add'].forEach(t => {
@@ -799,9 +820,21 @@
     syncToCloud();
     refreshAllUI();
     switchTab('queue');
+    showToast(`Ordered: ${dish.name}`);
   }
 
-  // Queue & Groceries
+  function formatRelativeDate(ts) {
+    if (!ts) return 'Recently';
+    const d = new Date(ts);
+    const now = new Date();
+    const diffDays = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  }
+
+  // Queue, Order History & Groceries
   function renderQueueAndGroceries() {
     const activeOrders = state.orders.filter(o => o.status !== 'Done');
     ['queue-badge', 'top-queue-badge'].forEach(id => {
@@ -834,8 +867,25 @@
           <button onclick="setOrderStatus('${o.id}', 'Done')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">Mark Done</button>
         </div>
       </div>
-    `).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] bg-white rounded-2xl p-8 border border-[#E7E5E4]">No orders in the queue yet. Pick a dish from the Menu!</p>`;
+    `).join('') || `<p class="col-span-full text-center text-xs text-[#78716C] bg-white rounded-2xl p-8 border border-[#E7E5E4]">No active orders right now. Pick a dish from the Menu or Reorder below!</p>`;
 
+    // Render Past Cooked Meals History
+    document.getElementById('history-list').innerHTML = state.orderHistory.map(h => `
+      <div class="py-2.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-[#1C1917] truncate">${h.dishName}</p>
+          <p class="text-[11px] text-[#78716C]">
+            ${formatRelativeDate(h.completedAt)} • ${h.slot} (${h.portions}x) • by ${h.orderedBy}
+          </p>
+          ${h.note ? `<p class="text-[10px] text-[#A8A29E] italic truncate">"${h.note}"</p>` : ''}
+        </div>
+        <button onclick="reorderMeal('${h.id}')" class="shrink-0 bg-[#FAF6F0] hover:bg-[#C85A32] hover:text-white text-[#1C1917] border border-[#E7E5E4] hover:border-[#C85A32] text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+          ↻ Reorder
+        </button>
+      </div>
+    `).join('') || `<p class="text-xs text-[#A8A29E] py-4 text-center">Completed meals will appear here automatically when you tap "Mark Done".</p>`;
+
+    // Render Aggregated Grocery List
     const itemMap = new Map();
     activeOrders.forEach(o => {
       (o.ingredients || []).forEach(ing => {
@@ -864,15 +914,69 @@
 
   function setOrderStatus(id, status) {
     const ord = state.orders.find(o => o.id === id);
-    if (ord) ord.status = status;
+    if (!ord) return;
+    ord.status = status;
+
+    if (status === 'Done') {
+      const alreadyLogged = state.orderHistory.some(h => h.sourceOrderId === ord.id);
+      if (!alreadyLogged) {
+        state.orderHistory.unshift({
+          id: 'hist_' + Date.now(),
+          sourceOrderId: ord.id,
+          dishId: ord.dishId,
+          dishName: ord.dishName,
+          ingredients: ord.ingredients || [],
+          orderedBy: ord.orderedBy,
+          slot: ord.slot,
+          portions: ord.portions,
+          note: ord.note || '',
+          completedAt: Date.now()
+        });
+        // Keep the most recent 50 meals in history
+        if (state.orderHistory.length > 50) state.orderHistory.length = 50;
+      }
+      showToast(`Saved "${ord.dishName}" to Past Cooked Meals`);
+    }
+
     syncToCloud();
     renderQueueAndGroceries();
+  }
+
+  function reorderMeal(historyId) {
+    const item = state.orderHistory.find(h => h.id === historyId);
+    if (!item) return;
+    const latestDish = state.dishes.find(d => d.id === item.dishId);
+
+    state.orders.unshift({
+      id: 'ord_' + Date.now(),
+      dishId: item.dishId,
+      dishName: latestDish ? latestDish.name : item.dishName,
+      ingredients: latestDish ? latestDish.ingredients : item.ingredients,
+      orderedBy: state.names[state.currentUser],
+      slot: item.slot || 'Lunch',
+      portions: item.portions || 2,
+      note: item.note || '',
+      status: 'Queued',
+      createdAt: Date.now()
+    });
+
+    syncToCloud();
+    renderQueueAndGroceries();
+    showToast(`Reordered: ${latestDish ? latestDish.name : item.dishName}`);
   }
 
   function clearCompletedOrders() {
     state.orders = state.orders.filter(o => o.status !== 'Done');
     syncToCloud();
     renderQueueAndGroceries();
+  }
+
+  function clearOrderHistory() {
+    if (!state.orderHistory.length) return;
+    state.orderHistory = [];
+    syncToCloud();
+    renderQueueAndGroceries();
+    showToast('Cleared past meals history');
   }
 
   function toggleGrocery(name) {
@@ -994,7 +1098,7 @@
   function addMissingToGroceries(items) {
     items.forEach(i => { if (!state.customGroceries.includes(i)) state.customGroceries.push(i); });
     syncToCloud();
-    alert('Added missing items to your Bách Hóa Xanh grocery list!');
+    showToast('Added missing items to grocery list!');
   }
 
   // Built-In Dish Catalog & Custom Form
@@ -1146,6 +1250,7 @@
       dishes: state.dishes,
       removedDishIds: state.removedDishIds,
       orders: state.orders,
+      orderHistory: state.orderHistory,
       customGroceries: state.customGroceries,
       checkedGroceries: state.checkedGroceries
     };
@@ -1170,11 +1275,12 @@
         if (Array.isArray(data.dishes)) state.dishes = data.dishes;
         if (Array.isArray(data.removedDishIds)) state.removedDishIds = data.removedDishIds;
         if (Array.isArray(data.orders)) state.orders = data.orders;
+        if (Array.isArray(data.orderHistory)) state.orderHistory = data.orderHistory;
         if (Array.isArray(data.customGroceries)) state.customGroceries = data.customGroceries;
         if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
         syncToCloud();
         refreshAllUI();
-        alert('Backup restored and synced across devices!');
+        showToast('Backup restored and synced!');
       } catch (err) {
         alert('Invalid backup JSON file.');
       }
