@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Our Kitchen • Private Table for Two</title>
+  <title>Our Kitchen • Huy & Ân</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Firebase Compat SDKs for zero-build browser hosting -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -37,7 +37,7 @@
           </svg>
         </div>
         <h1 class="font-serif-display text-3xl font-bold text-[#1C1917]">Our Kitchen</h1>
-        <p class="text-xs text-[#78716C] mt-1">Private Table for Two • Menu, Fridge & Orders</p>
+        <p class="text-xs text-[#78716C] mt-1">Huy & Ân • Menu, Fridge & Orders</p>
       </div>
 
       <!-- Profile Selector -->
@@ -46,20 +46,20 @@
         <div class="grid grid-cols-2 gap-3">
           <div id="card-user-A" onclick="selectProfile('A')" class="cursor-pointer bg-white rounded-2xl p-3.5 border-2 border-[#C85A32] shadow-sm transition">
             <div class="flex items-center justify-between mb-2">
-              <span class="w-7 h-7 rounded-full bg-[#FDECE6] text-[#C85A32] font-bold text-xs flex items-center justify-center">A</span>
+              <span class="w-7 h-7 rounded-full bg-[#FDECE6] text-[#C85A32] font-bold text-xs flex items-center justify-center">1</span>
               <span id="badge-user-A" class="text-[10px] font-semibold bg-[#C85A32] text-white px-2 py-0.5 rounded-full">Selected</span>
             </div>
-            <input id="input-name-A" type="text" value="Person A" onclick="event.stopPropagation()" onchange="updateName('A', this.value)"
+            <input id="input-name-A" type="text" value="Huy" onclick="event.stopPropagation()" oninput="updateName('A', this.value)" onchange="updateName('A', this.value, true)"
               class="w-full font-semibold text-sm text-[#1C1917] bg-[#FAF6F0] rounded-lg px-2.5 py-1.5 border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
             <p class="text-[10px] text-[#A8A29E] mt-1">Tap name to edit</p>
           </div>
 
           <div id="card-user-B" onclick="selectProfile('B')" class="cursor-pointer bg-white rounded-2xl p-3.5 border-2 border-transparent shadow-sm transition">
             <div class="flex items-center justify-between mb-2">
-              <span class="w-7 h-7 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold text-xs flex items-center justify-center">B</span>
+              <span class="w-7 h-7 rounded-full bg-[#FEF3C7] text-[#B45309] font-bold text-xs flex items-center justify-center">2</span>
               <span id="badge-user-B" class="hidden text-[10px] font-semibold bg-[#C85A32] text-white px-2 py-0.5 rounded-full">Selected</span>
             </div>
-            <input id="input-name-B" type="text" value="Person B" onclick="event.stopPropagation()" onchange="updateName('B', this.value)"
+            <input id="input-name-B" type="text" value="Ân" onclick="event.stopPropagation()" oninput="updateName('B', this.value)" onchange="updateName('B', this.value, true)"
               class="w-full font-semibold text-sm text-[#1C1917] bg-[#FAF6F0] rounded-lg px-2.5 py-1.5 border border-[#E7E5E4] focus:outline-none focus:border-[#C85A32]" />
             <p class="text-[10px] text-[#A8A29E] mt-1">Tap name to edit</p>
           </div>
@@ -104,7 +104,7 @@
             <h1 class="font-serif-display text-xl font-bold text-[#1C1917]">Our Kitchen</h1>
             <span id="sync-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Local Mode</span>
           </div>
-          <p class="text-xs text-[#78716C]">Hi, <span id="header-user-name" class="font-semibold text-[#C85A32]">Person A</span> • <button onclick="switchUserQuick()" class="underline">Switch</button></p>
+          <p class="text-xs text-[#78716C]">Hi, <span id="header-user-name" class="font-semibold text-[#C85A32]">Huy</span> • <button onclick="switchUserQuick()" class="underline">Switch</button></p>
         </div>
         <button onclick="openSettings()" class="p-2 rounded-xl bg-white border border-[#E7E5E4] text-[#57534E] hover:text-[#1C1917]" title="Settings">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -305,11 +305,11 @@
 
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Person A Name</label>
+            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Person 1 Name</label>
             <input id="set-name-A" type="text" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Person B Name</label>
+            <label class="block text-[11px] font-semibold text-[#57534E] mb-1">Person 2 Name</label>
             <input id="set-name-B" type="text" class="w-full bg-[#FAF6F0] rounded-xl px-3 py-2 text-xs border border-[#E7E5E4]" />
           </div>
         </div>
@@ -341,6 +341,15 @@
 
 <script>
   const EXT_CFG = window.KITCHEN_CONFIG || {};
+  const FALLBACK_NAMES = EXT_CFG.defaultNames || { A: 'Huy', B: 'Ân' };
+
+  function normalizeNames(rawNames) {
+    const n = rawNames || {};
+    return {
+      A: (!n.A || n.A === 'Person A') ? FALLBACK_NAMES.A : n.A,
+      B: (!n.B || n.B === 'Person B') ? FALLBACK_NAMES.B : n.B
+    };
+  }
 
   const STANDARD_INGREDIENTS = [
     "Pork belly (Ba rọi)", "Lean pork (Thịt nạc)", "Ground pork (Thịt bằm)", "Pork ribs (Sườn non)",
@@ -387,7 +396,7 @@
   // App State
   let state = {
     currentUser: localStorage.getItem('ok_currentUser') || 'A',
-    names: JSON.parse(localStorage.getItem('ok_names')) || EXT_CFG.defaultNames || { A: 'Person A', B: 'Person B' },
+    names: normalizeNames(JSON.parse(localStorage.getItem('ok_names'))),
     pin: localStorage.getItem('ok_pin') || EXT_CFG.pin || '2509',
     roomId: localStorage.getItem('ok_roomId') || EXT_CFG.roomId || 'our-kitchen-room',
     firebaseConfig: JSON.parse(localStorage.getItem('ok_firebaseConfig')) || EXT_CFG.firebaseConfig || null,
@@ -406,6 +415,7 @@
 
   let db = null;
   let unsubscribeRoom = null;
+  let syncTimer = null;
 
   function saveLocal() {
     localStorage.setItem('ok_currentUser', state.currentUser);
@@ -460,7 +470,12 @@
 
         if (doc.exists) {
           const data = doc.data();
-          if (data.names) state.names = data.names;
+          let upgradedNames = false;
+          if (data.names) {
+            const clean = normalizeNames(data.names);
+            if (clean.A !== data.names.A || clean.B !== data.names.B) upgradedNames = true;
+            state.names = clean;
+          }
           if (data.pin) state.pin = data.pin;
           if (data.dishes && data.dishes.length) state.dishes = data.dishes;
           if (data.orders) state.orders = data.orders;
@@ -468,6 +483,7 @@
           if (data.checkedGroceries) state.checkedGroceries = data.checkedGroceries;
           saveLocal();
           refreshAllUI();
+          if (upgradedNames) syncToCloud();
         } else {
           syncToCloud();
         }
@@ -502,10 +518,14 @@
     });
   }
 
-  function updateName(user, val) {
-    state.names[user] = val.trim() || `Person ${user}`;
-    syncToCloud();
-    refreshAllUI();
+  function updateName(user, val, commitFallback = false) {
+    const trimmed = val.trim();
+    if (!trimmed && !commitFallback) return;
+    state.names[user] = trimmed || FALLBACK_NAMES[user];
+    document.getElementById('header-user-name').textContent = state.names[state.currentUser];
+    saveLocal();
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncToCloud(), 400);
   }
 
   function pressPin(digit) {
@@ -693,7 +713,6 @@
       </div>
     `).join('') || `<p class="text-center text-xs text-[#78716C] bg-white rounded-2xl p-6 border border-[#E7E5E4]">No orders in the queue yet. Pick a dish from the Menu!</p>`;
 
-    // Aggregate groceries from active orders + custom items
     const itemMap = new Map();
     activeOrders.forEach(o => {
       (o.ingredients || []).forEach(ing => {
@@ -948,8 +967,8 @@
   function closeSettings() { document.getElementById('settings-modal').classList.add('hidden'); }
 
   function saveSettings() {
-    state.names.A = document.getElementById('set-name-A').value.trim() || 'Person A';
-    state.names.B = document.getElementById('set-name-B').value.trim() || 'Person B';
+    state.names.A = document.getElementById('set-name-A').value.trim() || FALLBACK_NAMES.A;
+    state.names.B = document.getElementById('set-name-B').value.trim() || FALLBACK_NAMES.B;
     const newPin = document.getElementById('set-pin').value.trim();
     if (/^\d{4}$/.test(newPin)) state.pin = newPin;
     state.roomId = document.getElementById('set-room').value.trim() || 'our-kitchen-room';
@@ -970,8 +989,10 @@
   }
 
   function refreshAllUI() {
-    document.getElementById('input-name-A').value = state.names.A;
-    document.getElementById('input-name-B').value = state.names.B;
+    const inpA = document.getElementById('input-name-A');
+    const inpB = document.getElementById('input-name-B');
+    if (document.activeElement !== inpA) inpA.value = state.names.A;
+    if (document.activeElement !== inpB) inpB.value = state.names.B;
     document.getElementById('header-user-name').textContent = state.names[state.currentUser];
     selectProfile(state.currentUser);
     renderCategories();
