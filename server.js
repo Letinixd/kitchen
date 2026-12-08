@@ -6,44 +6,45 @@ const PORT = process.env.PORT || 10000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 const BHX_SEARCH_TERMS = {
-  "Pork belly (Ba rọi)": "ba rọi heo",
-  "Lean pork (Thịt nạc)": "thịt nạc heo",
-  "Ground pork (Thịt bằm)": "thịt heo xay",
-  "Pork ribs (Sườn non)": "sườn non heo",
-  "Pork chops (Sườn cốt lết)": "cốt lết heo",
-  "Beef slices (Thịt bò)": "thịt bò",
-  "Chicken breast (Ức gà)": "ức gà phi lê",
-  "Chicken thigh (Má đùi gà)": "má đùi gà",
-  "Chicken wings (Cánh gà)": "cánh gà",
+  "Pork belly (Ba rọi)": "ba rọi heo 300g",
+  "Lean pork (Thịt nạc)": "thịt nạc heo 300g",
+  "Ground pork (Thịt bằm)": "thịt heo xay 200g",
+  "Pork ribs (Sườn non)": "sườn non heo 400g",
+  "Pork chops (Sườn cốt lết)": "cốt lết heo 400g",
+  "Beef slices (Thịt bò)": "thịt bò 250g",
+  "Chicken breast (Ức gà)": "ức gà phi lê 500g",
+  "Chicken thigh (Má đùi gà)": "má đùi gà 400g",
+  "Chicken wings (Cánh gà)": "cánh gà 400g",
   "Chicken eggs (Trứng gà)": "trứng gà 10 quả",
   "Quail eggs (Trứng cút)": "trứng cút",
-  "Firm tofu (Đậu hũ trắng)": "đậu hũ trắng",
-  "Tilapia / Fish (Cá diêu hồng)": "cá diêu hồng",
-  "Basa fillet (Cá basa)": "cá basa",
-  "Shrimp (Tôm tươi)": "tôm thẻ",
-  "Bok choy (Cải thìa)": "cải thìa",
-  "Mustard greens (Cải bẹ xanh)": "cải bẹ xanh",
-  "Water spinach (Rau muống)": "rau muống",
-  "White cabbage (Bắp cải)": "bắp cải trắng",
-  "Broccoli (Bông cải xanh)": "bông cải xanh",
-  "Green beans (Đậu cô ve)": "đậu cô ve",
-  "Chayote (Su su)": "su su",
-  "Tomatoes (Cà chua)": "cà chua",
-  "Carrot (Cà rốt)": "cà rốt",
-  "Onion (Hành tây)": "hành tây",
-  "Pumpkin (Bí đỏ)": "bí đỏ",
-  "Winter melon (Bí đao)": "bí đao",
-  "Shiitake mushrooms (Nấm đông cô)": "nấm đông cô",
-  "Lemongrass (Sả cây)": "sả cây",
-  "Fresh ginger (Gừng)": "gừng tươi",
-  "Garlic (Tỏi)": "tỏi",
-  "Purple shallots (Hành tím)": "hành tím",
-  "Scallions (Hành lá)": "hành lá"
+  "Firm tofu (Đậu hũ trắng)": "đậu hũ trắng 300g",
+  "Tilapia / Fish (Cá diêu hồng)": "cá diêu hồng 500g",
+  "Basa fillet (Cá basa)": "cá basa 500g",
+  "Shrimp (Tôm tươi)": "tôm thẻ 200g",
+  "Bok choy (Cải thìa)": "cải thìa 300g",
+  "Mustard greens (Cải bẹ xanh)": "cải bẹ xanh 400g",
+  "Water spinach (Rau muống)": "rau muống 400g",
+  "White cabbage (Bắp cải)": "bắp cải trắng 500g",
+  "Broccoli (Bông cải xanh)": "bông cải xanh 500g",
+  "Green beans (Đậu cô ve)": "đậu cô ve 300g",
+  "Chayote (Su su)": "su su 500g",
+  "Tomatoes (Cà chua)": "cà chua 300g",
+  "Carrot (Cà rốt)": "cà rốt 250g",
+  "Onion (Hành tây)": "hành tây 300g",
+  "Pumpkin (Bí đỏ)": "bí đỏ 500g",
+  "Winter melon (Bí đao)": "bí đao 500g",
+  "Shiitake mushrooms (Nấm đông cô)": "nấm đông cô 150g",
+  "Lemongrass (Sả cây)": "sả cây 200g",
+  "Fresh ginger (Gừng)": "gừng tươi 100g",
+  "Garlic (Tỏi)": "tỏi 150g",
+  "Purple shallots (Hành tím)": "hành tím 150g",
+  "Scallions (Hành lá)": "hành lá 100g"
 };
 
 let priceCache = {
   lastChecked: null,
   prices: {},
+  units: {},
   sources: {},
   matchedLive: [],
   fallbackItems: []
@@ -59,8 +60,11 @@ function isValidVndPrice(val) {
   return Number.isFinite(val) && val >= 3000 && val <= 500000;
 }
 
-function parseBhxHtmlPrice(html) {
-  // 1. Embedded Next.js / Nuxt / Hydration JSON price keys (prefers promo/final price first)
+function parseBhxHtmlPriceAndUnit(html) {
+  let detectedPrice = null;
+  let method = null;
+
+  // 1. Embedded hydration JSON price keys
   const jsonPatterns = [
     /"(?:finalPrice|salePrice|promotionPrice|specialPrice|productPrice|price)"\s*:\s*"?(\d{4,6})"?/gi,
     /\\"price\\"\s*:\s*(\d{4,6})/gi
@@ -71,42 +75,65 @@ function parseBhxHtmlPrice(html) {
     while ((match = regex.exec(html)) !== null) {
       const val = Number(match[1]);
       if (isValidVndPrice(val)) {
-        return { price: val, method: 'embedded-json' };
+        detectedPrice = val;
+        method = 'embedded-json';
+        break;
+      }
+    }
+    if (detectedPrice) break;
+  }
+
+  // 2. HTML data-price attributes
+  if (!detectedPrice) {
+    const attrRegex = /data-(?:final-price|price|product-price)=["'](\d{4,6})["']/gi;
+    let attrMatch;
+    while ((attrMatch = attrRegex.exec(html)) !== null) {
+      const val = Number(attrMatch[1]);
+      if (isValidVndPrice(val)) {
+        detectedPrice = val;
+        method = 'data-attr';
+        break;
       }
     }
   }
 
-  // 2. HTML data-price / data-final-price attributes on product cards
-  const attrRegex = /data-(?:final-price|price|product-price)=["'](\d{4,6})["']/gi;
-  let attrMatch;
-  while ((attrMatch = attrRegex.exec(html)) !== null) {
-    const val = Number(attrMatch[1]);
-    if (isValidVndPrice(val)) {
-      return { price: val, method: 'data-attr' };
-    }
-  }
-
-  // 3. Visible product card price tags (excluding <del>/<s> strikethrough old prices)
+  // 3. Product card price tags (excluding strikethrough old prices)
   const cleanedHtml = html.replace(/<(?:del|s|strike)\b[^>]*>[\s\S]*?<\/(?:del|s|strike)>/gi, '');
-  const tagRegex = /class=["'][^"']*(?:price|product-price|box-price)[^"']*["'][^>]*>[^<]{0,25}?(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/gi;
-  let tagMatch;
-  while ((tagMatch = tagRegex.exec(cleanedHtml)) !== null) {
-    const val = Number(tagMatch[1].replace(/\./g, ''));
-    if (isValidVndPrice(val)) {
-      return { price: val, method: 'price-tag' };
+  if (!detectedPrice) {
+    const tagRegex = /class=["'][^"']*(?:price|product-price|box-price)[^"']*["'][^>]*>[^<]{0,25}?(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/gi;
+    let tagMatch;
+    while ((tagMatch = tagRegex.exec(cleanedHtml)) !== null) {
+      const val = Number(tagMatch[1].replace(/\./g, ''));
+      if (isValidVndPrice(val)) {
+        detectedPrice = val;
+        method = 'price-tag';
+        break;
+      }
     }
   }
 
-  // 4. Fallback plain VND currency pattern
-  const plainMatch = cleanedHtml.match(/(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/);
-  if (plainMatch) {
-    const val = Number(plainMatch[1].replace(/\./g, ''));
-    if (isValidVndPrice(val)) {
-      return { price: val, method: 'plain-vnd' };
+  // 4. Plain VND string fallback
+  if (!detectedPrice) {
+    const plainMatch = cleanedHtml.match(/(\d{1,3}(?:\.\d{3})+)\s*(?:₫|đ)/);
+    if (plainMatch) {
+      const val = Number(plainMatch[1].replace(/\./g, ''));
+      if (isValidVndPrice(val)) {
+        detectedPrice = val;
+        method = 'plain-vnd';
+      }
     }
   }
 
-  return null;
+  if (!detectedPrice) return null;
+
+  // Attempt to extract pack weight/unit (e.g., 300g, 500g, 1kg, 10 quả) from product title/card
+  let detectedUnit = null;
+  const unitMatch = cleanedHtml.match(/(?:khay|túi|gói|hộp|trái|quả|bó)?\s*(\d+(?:[.,]\d+)?\s*(?:g|gr|gram|kg|quả|trái|hộp))/i);
+  if (unitMatch) {
+    detectedUnit = unitMatch[1].replace(/\s+/g, '').replace(/gr|gram/i, 'g').toLowerCase();
+  }
+
+  return { price: detectedPrice, unit: detectedUnit, method };
 }
 
 async function fetchSingleBhxPrice(itemName) {
@@ -130,10 +157,10 @@ async function fetchSingleBhxPrice(itemName) {
 
     if (!res.ok) return null;
     const html = await res.text();
-    const parsed = parseBhxHtmlPrice(html);
+    const parsed = parseBhxHtmlPriceAndUnit(html);
 
     if (parsed) {
-      return { price: parsed.price, method: parsed.method, url: searchUrl };
+      return { price: parsed.price, unit: parsed.unit, method: parsed.method, url: searchUrl };
     }
   } catch (err) {
     console.warn(`[BHX] Fetch skipped for "${itemName}": ${err.message}`);
@@ -156,8 +183,9 @@ async function runDailyPriceCheck(itemsToCheck = Object.keys(BHX_SEARCH_TERMS), 
     const result = await fetchSingleBhxPrice(item);
     if (result) {
       priceCache.prices[item] = result.price;
+      if (result.unit) priceCache.units[item] = result.unit;
       priceCache.sources[item] = result.url;
-      matchedLive.push(`${item} (${result.price}đ via ${result.method})`);
+      matchedLive.push(`${item} (${result.price}đ${result.unit ? '/' + result.unit : ''} via ${result.method})`);
     } else {
       fallbackItems.push(item);
     }
